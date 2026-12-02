@@ -61,6 +61,9 @@ EOF
 systemctl daemon-reload
 systemctl enable smart-cloak
 
-# 5. コードを最新にして（設定ファイルがあれば）起動
+# 5. 指定ブランチに切り替えてから、コードを最新にして（設定ファイルがあれば）起動
+#    （update.sh 自体がブランチ側にしかない場合があるため、先に切り替える）
+sudo -u cloak -H git -C "$APP_DIR" fetch -q origin
+sudo -u cloak -H git -C "$APP_DIR" checkout -q -B "$BRANCH" "origin/$BRANCH"
 bash "$APP_DIR/infra/vm/update.sh" "$BRANCH"
 echo "startup 完了：https://$SITE"
