@@ -31,7 +31,8 @@ if ! gcloud compute firewall-rules describe smart-cloak-allow-web >/dev/null 2>&
   gcloud compute firewall-rules create smart-cloak-allow-web --network default \
     --allow tcp:80,tcp:443 --target-tags "$VM_TAG" --source-ranges 0.0.0.0/0
 fi
-if ! gcloud compute firewall-rules list --filter="network~/default$ AND allowed[].ports:22" --format='value(name)' | grep -q .; then
+if ! gcloud compute firewall-rules describe smart-cloak-allow-ssh >/dev/null 2>&1 \
+   && ! gcloud compute firewall-rules describe default-allow-ssh >/dev/null 2>&1; then
   gcloud compute firewall-rules create smart-cloak-allow-ssh --network default \
     --allow tcp:22 --target-tags "$VM_TAG" --source-ranges 0.0.0.0/0
 fi
