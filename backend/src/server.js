@@ -45,10 +45,11 @@ export function createApp({ db, photos, mailer, passcode = process.env.STAFF_PAS
 }
 
 async function main() {
-  // Cloud Run 上（K_SERVICE がある）では、設定漏れのまま動かないようにする
-  if (process.env.K_SERVICE) {
+  // 本番（Cloud Run の K_SERVICE、または VM の REQUIRE_CLOUD_CONFIG=1）では、
+  // 設定漏れのまま PC用の仮のDBで動いてしまわないようにする
+  if (process.env.K_SERVICE || process.env.REQUIRE_CLOUD_CONFIG === '1') {
     const missing = ['DB_HOST', 'DB_PASSWORD', 'PHOTO_BUCKET', 'STAFF_PASSCODE'].filter((k) => !process.env[k]);
-    if (missing.length) throw new Error(`Cloud Run の環境変数が足りません: ${missing.join(', ')}`);
+    if (missing.length) throw new Error(`本番の設定（環境変数）が足りません: ${missing.join(', ')}`);
   }
   const local = !process.env.DB_HOST;
   const db = await createDb({ local, dataDir: local ? path.join(BACKEND_DIR, '.data', 'pglite') : undefined });
@@ -56,7 +57,9 @@ async function main() {
   const mailer = createMailer();
   const app = createApp({ db, photos, mailer });
   const port = Number(process.env.PORT || 8080);
-  app.listen(port, () => {
+  // VM では HOST=127.0.0.1（外からは Caddy 経由の HTTPS だけで接続させる）
+  const host = process.env.HOST || '::';
+  app.listen(port, host, () => {
     console.log(`スマートクローク起動: http://localhost:${port}`);
     console.log(`  DB: ${db.kind} / 写真: ${photos.kind} / メール: ${mailer.enabled ? '送信する' : '送信しない'}`);
   });

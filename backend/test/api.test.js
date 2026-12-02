@@ -209,3 +209,17 @@ test('パスコード設定時：スタッフ用APIは要ログイン、お客�
     s.close();
   }
 });
+
+test('DB接続設定：DB_SSL_CA があるときだけ SSL で接続する', async () => {
+  const { pgConfig } = await import('../src/db.js');
+  const plain = pgConfig({ DB_HOST: '10.0.0.1', DB_PASSWORD: 'x' });
+  assert.equal(plain.host, '10.0.0.1');
+  assert.equal(plain.user, 'app_user');
+  assert.equal(plain.ssl, undefined);
+
+  const caFile = path.join(tmpDir, 'server-ca.pem');
+  fs.writeFileSync(caFile, '-----BEGIN CERTIFICATE-----\ntest\n-----END CERTIFICATE-----\n');
+  const withSsl = pgConfig({ DB_HOST: '34.0.0.1', DB_SSL_CA: caFile });
+  assert.match(withSsl.ssl.ca, /BEGIN CERTIFICATE/);
+  assert.equal(withSsl.ssl.checkServerIdentity(), undefined);
+});
