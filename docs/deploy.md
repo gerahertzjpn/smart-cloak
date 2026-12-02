@@ -31,6 +31,50 @@
 | Secret Manager   | `db-password`（app_user のパスワード）、`staff-passcode`  |
 | Cloud Run        | サービス `smart-cloak`                                    |
 
+## 現在の公開方法：VM（Compute Engine）
+
+学生アカウントには Cloud Run の権限がないため、**現在は VM で公開している**
+（VM・ファイアウォール・IP は学生アカウントで作成できる）。Cloud Run の手順は、権限をもらえたとき用。
+
+```
+ スタッフのPC / お客様のスマホ
+            │ https://104-198-84-140.sslip.io
+            ▼
+ ┌──────────────── VM smart-cloak-vm（e2-micro、Debian 13）────────────────┐
+ │ Caddy（HTTPS 証明書を自動取得）──▶ Node.js アプリ（127.0.0.1:8080）         │
+ └───────────────────────────────────────┬───────────────────────────────┘
+                     SSL（暗号化必須）    │            既定のサービスアカウント
+                                          ▼                     ▼
+                         Cloud SQL smart-cloak-db      Cloud Storage（写真）
+                     （この VM の IP からのみ接続可）
+```
+
+| 項目           | 値                                                             |
+|----------------|----------------------------------------------------------------|
+| VM             | `smart-cloak-vm`（`asia-northeast1-b`、e2-micro）              |
+| 固定の外部IP   | `smart-cloak-ip`（104.198.84.140）                             |
+| URL            | https://104-198-84-140.sslip.io （sslip.io は IP をそのまま名前にする無料サービス） |
+| ファイアウォール | `smart-cloak-allow-web`（80/443）、`smart-cloak-allow-ssh`（22） |
+| 設定ファイル   | VM の `/etc/smart-cloak/app.env`（root のみ読める。DBパスワード等） |
+| アプリの場所   | VM の `/opt/smart-cloak`（GitHub から取得）、常駐は systemd `smart-cloak` |
+
+```bash
+make vm-create     # 1回だけ：Cloud SQL を起動、固定IP・ファイアウォール・VM を作成、DB への接続を VM の IP だけに許可
+make vm-secrets    # 1回だけ：app_user のパスワードとスタッフ用パスコードを入力（表示されない）→ VM に設定
+make vm-deploy     # コードを更新したとき：VM が GitHub の main を取得して再起動
+make vm-logs       # うまく動かないとき：アプリと Caddy のログを表示
+```
+
+費用（VM 側）：e2-micro 約 $8/月 ＋ 外部IP 約 $3.6/月 ＋ ディスク 約 $0.5/月 ≈ **約 $12/月**。
+Cloud SQL（約 $11.5/月）と合わせて **約 $24/月**。使わない期間は止める：
+
+```bash
+gcloud compute instances stop smart-cloak-vm --zone asia-northeast1-b   # VM を停止（IP は残る）
+gcloud sql instances patch smart-cloak-db --activation-policy=NEVER     # DB を停止
+```
+
+> 注意：固定IPは VM を止めている間も少し費用がかかる（約 $7/月）。長期間使わないなら DB担当に相談。
+
 ## 費用の目安
 
 | サービス        | 目安                                                     |

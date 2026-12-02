@@ -42,6 +42,6 @@ printf '%s\n' "$CA" | gcloud compute ssh "$VM_NAME" --zone "$ZONE" --quiet \
 printf 'DB_HOST=%s\nDB_NAME=%s\nDB_USER=app_user\nDB_PASSWORD=%s\nDB_SSL_CA=/etc/smart-cloak/server-ca.pem\nPHOTO_BUCKET=%s\nSTAFF_PASSCODE=%s\n' \
   "$SQL_IP" "$DB_NAME" "$DB_PASS" "$BUCKET" "$STAFF" \
   | gcloud compute ssh "$VM_NAME" --zone "$ZONE" --quiet \
-      --command 'sudo install -m 600 /dev/stdin /etc/smart-cloak/app.env && sudo systemctl restart smart-cloak && sleep 3 && sudo systemctl --no-pager --lines=5 status smart-cloak'
+      --command 'sudo install -m 600 /dev/stdin /etc/smart-cloak/app.env && if systemctl cat smart-cloak >/dev/null 2>&1; then sudo systemctl restart smart-cloak && sleep 3 && sudo systemctl --no-pager --lines=5 status smart-cloak; else echo "VM はまだ準備中です。準備が終わると自動でアプリが起動します。"; fi'
 unset DB_PASS STAFF
-echo "完了。"
+echo "完了。設定を VM に保存しました。"
