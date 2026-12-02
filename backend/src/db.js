@@ -16,17 +16,30 @@ export async function createDb({ local = !process.env.DB_HOST, dataDir, withTest
   return local ? createLocalDb({ dataDir, withTestData }) : createCloudDb();
 }
 
+// Cloud SQL への接続設定。
+// - Cloud Run：DB_HOST=/cloudsql/プロジェクト:リージョン:インスタンス（暗号化は Cloud Run が行う）
+// - VM：DB_HOST=Cloud SQL の公開IP、DB_SSL_CA=サーバー証明書（CA）のファイル → SSL で暗号化して接続
+export function pgConfig(env = process.env) {
+  const config = {
+    host: env.DB_HOST,
+    port: Number(env.DB_PORT || 5432),
+    user: env.DB_USER || 'app_user',
+    password: env.DB_PASSWORD,
+    database: env.DB_NAME || 'smartcloak',
+    max: 5,
+  };
+  if (env.DB_SSL_CA) {
+    // Cloud SQL の CA で相手が本物か確認する。証明書の名前は IP アドレスと一致しないため、
+    // 名前の確認だけは行わない（CA の確認と暗号化は行う）。
+    config.ssl = { ca: fs.readFileSync(env.DB_SSL_CA, 'utf8'), checkServerIdentity: () => undefined };
+  }
+  return config;
+}
+
 async function createCloudDb() {
   const pg = (await import('pg')).default;
   pg.types.setTypeParser(20, (v) => Number(v)); // BIGINT を数値として受け取る
-  const pool = new pg.Pool({
-    host: process.env.DB_HOST, // Cloud Run では /cloudsql/プロジェクト:リージョン:インスタンス
-    port: Number(process.env.DB_PORT || 5432),
-    user: process.env.DB_USER || 'app_user',
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME || 'smartcloak',
-    max: 5,
-  });
+  const pool = new pg.Pool(pgConfig());
   const query = async (sql, params = []) => (await pool.query(sql, params)).rows;
   const tx = async (fn) => {
     const client = await pool.connect();

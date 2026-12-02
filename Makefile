@@ -4,7 +4,13 @@
 #   make migrate-init  初期スキーマとマスタデータを Cloud SQL に適用
 #   make secrets       DBパスワードとスタッフ用パスコードを設定（自分で入力）
 #   make deploy        Cloud Run にデプロイ
-.PHONY: check create migrate-init secrets deploy test
+#
+# VM で公開する場合（学生アカウントの権限で可能）
+#   make vm-create     VM・固定IP・ファイアウォールを作成、Cloud SQL を起動して VM からの接続を許可
+#   make vm-secrets    DBパスワードとスタッフ用パスコードを設定（自分で入力）
+#   make vm-deploy     VM のアプリを最新のコードに更新
+#   make vm-logs       VM のアプリのログを表示
+.PHONY: check create migrate-init secrets deploy test vm-create vm-secrets vm-deploy vm-logs
 
 check:
 	bash infra/check.sh
@@ -23,3 +29,15 @@ deploy:
 
 test:
 	cd backend && npm ci && npm test
+
+vm-create:
+	bash infra/05-vm-create.sh
+
+vm-secrets:
+	bash infra/06-vm-secrets.sh
+
+vm-deploy:
+	bash infra/07-vm-deploy.sh
+
+vm-logs:
+	bash -c 'source infra/config.sh && gcloud compute ssh $$VM_NAME --zone $$ZONE --quiet --command "sudo journalctl -u smart-cloak -u caddy -n 60 --no-pager"'

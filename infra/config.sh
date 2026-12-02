@@ -10,3 +10,9 @@ SERVICE=smart-cloak
 # プロジェクトの既定のサービスアカウントを使う（必要な権限は docs/deploy.md の「管理者に依頼すること」）。
 RUN_SA_EMAIL="${PROJECT_NUMBER}-compute@developer.gserviceaccount.com"
 INSTANCE_CONNECTION="${PROJECT_ID}:${REGION}:${SQL_INSTANCE}"
+
+# VM（Compute Engine）で公開する場合
+VM_NAME=smart-cloak-vm
+ZONE=asia-northeast1-b
+VM_IP_NAME=smart-cloak-ip
+VM_TAG=smart-cloak-web
