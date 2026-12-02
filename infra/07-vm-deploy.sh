@@ -12,10 +12,10 @@ BRANCH=${BRANCH:-main}
 gcloud compute instances add-metadata "$VM_NAME" --zone "$ZONE" \
   --metadata app-branch="$BRANCH" --metadata-from-file startup-script=infra/vm/startup.sh >/dev/null
 
-# ブランチを切り替えてから更新スクリプトを実行する
+# 起動スクリプトをもう一度実行する（足りないソフトの導入、設定の更新、ブランチの切り替え、
+# アプリの更新と再起動まで行う。何度実行しても同じ状態になる）
 gcloud compute ssh "$VM_NAME" --zone "$ZONE" --quiet --command "
-  sudo -u cloak -H git -C /opt/smart-cloak fetch -q origin &&
-  sudo -u cloak -H git -C /opt/smart-cloak checkout -q -B '$BRANCH' 'origin/$BRANCH' &&
-  sudo bash /opt/smart-cloak/infra/vm/update.sh '$BRANCH'"
+  sudo google_metadata_script_runner startup 2>&1 | grep -E 'node --version|^v[0-9]|startup 完了|コード：|Active:|ERROR|failed' ;
+  sudo systemctl --no-pager --lines=8 status smart-cloak"
 VM_IP=$(gcloud compute addresses describe "$VM_IP_NAME" --region "$REGION" --format='value(address)')
 echo "URL：https://${VM_IP//./-}.sslip.io"

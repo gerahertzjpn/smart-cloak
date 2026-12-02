@@ -8,7 +8,7 @@ APP_DIR=/opt/smart-cloak
 as_cloak() { sudo -u cloak -H bash -c "$1"; }
 as_cloak "git -C $APP_DIR fetch -q origin"
 as_cloak "git -C $APP_DIR checkout -q -B '$BRANCH' 'origin/$BRANCH'"
-as_cloak "cd $APP_DIR/backend && npm ci --omit=dev --no-audit --no-fund --cache /tmp/npm-cache-cloak"
+as_cloak "cd $APP_DIR/backend && /usr/local/bin/npm ci --omit=dev --no-audit --no-fund --cache /tmp/npm-cache-cloak"
 
 if [ -f /etc/smart-cloak/app.env ]; then
   systemctl restart smart-cloak
@@ -17,4 +17,4 @@ if [ -f /etc/smart-cloak/app.env ]; then
 else
   echo "設定ファイル /etc/smart-cloak/app.env がまだありません（make vm-secrets で作成）"
 fi
-echo "コード：$(git -C $APP_DIR log --oneline -1)"
+echo "コード：$(as_cloak "git -C $APP_DIR log --oneline -1")"
