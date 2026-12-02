@@ -63,6 +63,7 @@ make vm-create     # 1回だけ：Cloud SQL を起動、固定IP・ファイア�
 make vm-secrets    # 1回だけ：app_user のパスワードとスタッフ用パスコードを入力（表示されない）→ VM に設定
 make vm-deploy     # コードを更新したとき：VM が GitHub の main を取得して再起動
 make vm-logs       # うまく動かないとき：アプリと Caddy のログを表示
+make vm-selftest   # 接続確認：VM から DB と写真の保存先に実際に接続してみる（何も変更しない）
 ```
 
 費用（VM 側）：e2-micro 約 $8/月 ＋ 外部IP 約 $3.6/月 ＋ ディスク 約 $0.5/月 ≈ **約 $12/月**。

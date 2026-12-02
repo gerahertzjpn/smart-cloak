@@ -10,7 +10,8 @@
 #   make vm-secrets    DBパスワードとスタッフ用パスコードを設定（自分で入力）
 #   make vm-deploy     VM のアプリを最新のコードに更新
 #   make vm-logs       VM のアプリのログを表示
-.PHONY: check create migrate-init secrets deploy test vm-create vm-secrets vm-deploy vm-logs
+#   make vm-selftest   VM から DB と写真の保存先に接続できるか確認（何も変更しない）
+.PHONY: check create migrate-init secrets deploy test vm-create vm-secrets vm-deploy vm-logs vm-selftest
 
 check:
 	bash infra/check.sh
@@ -41,3 +42,6 @@ vm-deploy:
 
 vm-logs:
 	bash -c 'source infra/config.sh && gcloud compute ssh $$VM_NAME --zone $$ZONE --quiet --command "sudo journalctl -u smart-cloak -u caddy -n 60 --no-pager"'
+
+vm-selftest:
+	bash infra/08-vm-selftest.sh
