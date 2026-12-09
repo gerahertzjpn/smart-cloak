@@ -1,12 +1,22 @@
 // お引き取り画面：引換券QR → 荷物の表示（写真・棚）→ タグで照合 → お渡し
-// ハンドスキャナーはキーボードと同じように「文字＋Enter」を入力するので、入力欄で受け取る。
+// 読み取り方法は3つ：
+//   - ハンドスキャナー：キーボードと同じように「文字＋Enter」を入力するので、入力欄で受け取る
+//   - カメラ（スマホ・ノートPC）：「📷 カメラで読み取る」ボタン（scanner.js）
+//   - 手入力：引換券の URL やコードを貼り付けて Enter
 import { api, initPage, state, requireStaff, esc, iconFor, toast, showError, beep, fmtTime, photoHtml } from './common.js';
+import { openScanner } from './scanner.js';
 
 await initPage({ needsStaff: true });
 const $ = (id) => document.getElementById(id);
 
 let deposit = null;
 const verified = new Set(); // 照合OKの item_id
+
+// スマホ・タブレット（指で操作する端末）では入力欄に自動でフォーカスしない（キーボードが出てしまうため）
+const isTouch = window.matchMedia('(pointer: coarse)').matches;
+const focusInput = (id) => { if (!isTouch) $(id).focus(); };
+const storedItems = () => deposit?.items.filter((i) => i.status === 'stored') ?? [];
+const allVerified = () => storedItems().length > 0 && storedItems().every((i) => verified.has(i.item_id));
 
 // ---------- ステップ表示 ----------
 function updateSteps() {
@@ -37,6 +47,14 @@ $('ticket-input').addEventListener('keydown', (e) => {
   const value = e.target.value.trim();
   e.target.value = '';
   if (value) openTicket(value);
+});
+
+$('ticket-cam').addEventListener('click', async () => {
+  const code = await openScanner({
+    title: '引換券のQRを読み取る',
+    hint: 'お客様のスマートフォンに表示された QR を枠の中に写してください',
+  });
+  if (code) openTicket(code);
 });
 
 $('name-search').addEventListener('submit', async (e) => {
@@ -70,7 +88,7 @@ function render() {
   $('deposit-view').hidden = !deposit;
   updateSteps();
   if (!deposit) {
-    $('ticket-input').focus();
+    focusInput('ticket-input');
     return;
   }
   const stored = deposit.items.filter((i) => i.status === 'stored');
@@ -107,12 +125,12 @@ function render() {
 
   const allDone = stored.length === 0;
   $('done-msg').hidden = !allDone;
-  $('tag-input').hidden = allDone;
+  $('tag-row').hidden = allDone;
   const count = stored.filter((i) => verified.has(i.item_id)).length;
   $('return-btn').disabled = count === 0;
   $('return-btn').textContent = allDone ? '次のお客様へ' : `照合済みの荷物をお渡しする（${count}点）`;
   if (allDone) $('return-btn').disabled = false;
-  if (!allDone) $('tag-input').focus();
+  if (!allDone) focusInput('tag-input');
 }
 
 // ---------- 3. タグで照合 ----------
@@ -121,6 +139,23 @@ $('tag-input').addEventListener('keydown', async (e) => {
   e.preventDefault();
   const tag = e.target.value.trim();
   e.target.value = '';
+  await verifyTag(tag);
+});
+
+// カメラ：荷物を続けて読み取れる。すべて照合できたら自動で閉じる
+$('tag-cam').addEventListener('click', () => {
+  openScanner({
+    title: '荷物のタグを読み取る',
+    hint: '荷物に貼ったタグの QR を枠の中に写してください',
+    continuous: true,
+    onCode: async (code) => {
+      await verifyTag(code);
+      return allVerified() ? 'close' : undefined;
+    },
+  });
+});
+
+async function verifyTag(tag) {
   if (!tag || !deposit) return;
   try {
     const result = await api(`/tickets/${deposit.ticket_token}/verify`, {
@@ -143,7 +178,7 @@ $('tag-input').addEventListener('keydown', async (e) => {
     beep(false);
     showError(err);
   }
-});
+}
 
 function showBigAlert(message) {
   $('big-alert-text').textContent = message;
@@ -152,7 +187,7 @@ function showBigAlert(message) {
 }
 $('big-alert-close').addEventListener('click', () => {
   $('big-alert').hidden = true;
-  $('tag-input').focus();
+  focusInput('tag-input');
 });
 
 // タグが脱落した荷物：写真とお客様のお話で確認してからお渡し
@@ -204,7 +239,7 @@ $('cancel-btn').addEventListener('click', reset);
 
 // スキャナーの入力を逃さないように、画面のどこかをクリックしても入力欄に戻す
 document.addEventListener('click', (e) => {
-  if (e.target.closest('input, textarea, select, button, a, details, .big-alert')) return;
+  if (isTouch || e.target.closest('input, textarea, select, button, a, details, .big-alert, .scanner')) return;
   (deposit ? $('tag-input') : $('ticket-input')).focus();
 });
 

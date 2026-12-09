@@ -22,9 +22,12 @@
     <!-- 1. 引換券の読み取り -->
     <section id="scan-ticket" class="section">
       <div class="section-head"><span class="num">I.</span><h2>引換券の読み取り</h2><span class="rule"></span></div>
-      <input id="ticket-input" class="scan-input" type="text" autocomplete="off"
-             placeholder="お客様のスマートフォンのQRをスキャナーで読み取ってください">
-      <p class="muted center" style="font-size:13px">スキャナーがない場合は、引換券のURLまたはコードを貼り付けて Enter</p>
+      <div class="scan-row">
+        <input id="ticket-input" class="scan-input" type="text" autocomplete="off"
+               placeholder="お客様のスマートフォンのQRをスキャナーで読み取ってください">
+        <button type="button" class="btn btn-primary scan-cam" id="ticket-cam">📷 カメラで読み取る</button>
+      </div>
+      <p class="muted center" style="font-size:13px">スキャナーもカメラもない場合は、引換券のURLまたはコードを貼り付けて Enter</p>
 
       <details class="panel mt">
         <summary>QRを表示できないお客様（お名前で検索）</summary>
@@ -55,8 +58,11 @@
           <span class="num">II.</span><h2>荷物の照合</h2><span class="rule"></span>
           <span class="aside" id="verify-count"></span>
         </div>
-        <input id="tag-input" class="scan-input" type="text" autocomplete="off"
-               placeholder="棚から出した荷物のタグを読み取ってください">
+        <div class="scan-row" id="tag-row">
+          <input id="tag-input" class="scan-input" type="text" autocomplete="off"
+                 placeholder="棚から出した荷物のタグを読み取ってください">
+          <button type="button" class="btn btn-primary scan-cam" id="tag-cam">📷 カメラで読み取る</button>
+        </div>
         <div class="item-cards mt" id="item-cards"></div>
       </div>
 
