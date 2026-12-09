@@ -145,6 +145,51 @@ textarea { resize: vertical; min-height: 60px; }
 }
 .scan-input::placeholder { color: var(--muted); font-size: 18px; }
 
+/* 入力欄＋カメラボタン */
+.scan-row { display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; }
+.scan-row .scan-input { flex: 1 1 320px; width: auto; }
+.scan-row .scan-cam { flex: 0 0 auto; font-size: 16px; padding: 12px 20px; }
+@media (max-width: 640px) {
+  .scan-row .scan-cam { flex: 1 1 100%; font-size: 18px; padding: 16px; }
+  .scan-row .scan-input { font-size: 16px !important; padding: 12px !important; }
+}
+
+/* カメラで QR を読み取る画面（全画面） */
+.scanner {
+  position: fixed;
+  inset: 0;
+  z-index: 55; /* 渡し間違いの警告（.big-alert）より下 */
+  background: rgba(10, 14, 22, 0.96);
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  gap: 12px;
+}
+.scanner-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.scanner-head strong { font-family: var(--serif); font-size: 19px; }
+.scanner-view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: #000;
+  display: grid;
+  place-items: center;
+}
+.scanner-view video { width: 100%; height: 100%; object-fit: cover; }
+.scanner-frame {
+  position: absolute;
+  width: min(65vw, 65vh, 320px);
+  aspect-ratio: 1;
+  border: 3px solid var(--gold);
+  border-radius: 14px;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35);
+}
+.scanner-msg { margin: 0; text-align: center; font-size: 16px; min-height: 1.6em; }
+.scanner-msg.ng { color: var(--ng); }
+.scanner-actions { display: flex; justify-content: center; gap: 12px; }
+
 /* ---------- ボタン ---------- */
 .btn {
   font: inherit;
