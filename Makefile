@@ -11,7 +11,9 @@
 #   make vm-deploy     VM のアプリを最新のコードに更新
 #   make vm-logs       VM のアプリのログを表示
 #   make vm-selftest   VM から DB と写真の保存先に接続できるか確認（何も変更しない）
-.PHONY: check create migrate-init secrets deploy test vm-create vm-secrets vm-deploy vm-logs vm-selftest
+#   make vm-mail       引換券メールの送信設定（Gmail など。自分で入力）と送信の確認
+#   make vm-mail-off   引換券メールの送信をやめる
+.PHONY: check create migrate-init secrets deploy test vm-create vm-secrets vm-deploy vm-logs vm-selftest vm-mail vm-mail-off
 
 check:
 	bash infra/check.sh
@@ -45,3 +47,9 @@ vm-logs:
 
 vm-selftest:
 	bash infra/08-vm-selftest.sh
+
+vm-mail:
+	bash infra/09-vm-mail.sh
+
+vm-mail-off:
+	bash infra/09-vm-mail.sh --off
