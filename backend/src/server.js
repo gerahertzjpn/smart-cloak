@@ -21,7 +21,9 @@ export function createApp({
   rateLimit = { limit: 10, windowMs: 10 * 60 * 1000 }, // お客様向けフォームの回数制限（同じIPから10分に10回）
 }) {
   const app = express();
-  app.set('trust proxy', true);
+  // 前にあるプロキシ（VM の Caddy、Cloud Run の入口）を1つだけ信頼する。
+  // true にすると、お客様が送った X-Forwarded-For をそのまま信じてしまい、回数制限（IPごと）をすり抜けられる
+  app.set('trust proxy', 1);
   app.disable('x-powered-by');
 
   app.get('/healthz', (req, res) => res.json({ ok: true }));
