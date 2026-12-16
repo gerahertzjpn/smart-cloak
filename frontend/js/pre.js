@@ -74,8 +74,8 @@ $('pre-form').addEventListener('submit', async (e) => {
       body.guest_type = document.querySelector('input[name="guest_type"]:checked').value;
       body.visit_date = $('visit-date').value;
     }
-    const { prereg_token } = await api('/public/preregistrations', { method: 'POST', body });
-    location.href = `/r/${prereg_token}?new=1`;
+    const { prereg_token, mail } = await api('/public/preregistrations', { method: 'POST', body });
+    location.href = `/r/${prereg_token}?new=1${mail?.sent ? '&mail=1' : ''}`;
   } catch (err) {
     fail(err.message);
     button.disabled = false;

@@ -196,3 +196,37 @@ test('独自ドメイン（PUBLIC_URL）があれば、お客様に渡すリン�
     await s.stop();
   }
 });
+
+test('メールアドレスがあれば、事前登録の確認メール（QRのページのリンク）を送る', async () => {
+  const sent = [];
+  const mailer = { enabled: true, async sendTicket() {}, async sendPrereg(mail) { sent.push(mail); } };
+  const s = await startTestApp({ mailer, publicUrl: 'https://cloak.example.jp' });
+  try {
+    const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    const ev = (await s.call('POST', '/api/events', { body: { name: '森家 披露宴', starts_at: tomorrow } })).body;
+    const withMail = await s.call('POST', '/api/public/preregistrations', {
+      body: guest({ event_token: ev.public_token, guest_email: 'ai@example.com' }),
+    });
+    assert.equal(withMail.status, 201);
+    assert.deepEqual(withMail.body.mail, { sent: true });
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].to, 'ai@example.com');
+    assert.equal(sent[0].eventName, '森家 披露宴');
+    assert.equal(sent[0].passUrl, withMail.body.url);
+    assert.match(sent[0].dateText, /^\d{1,2}月\d{1,2}日$/);
+
+    const noMail = await s.call('POST', '/api/public/preregistrations', { body: guest({ event_token: ev.public_token }) });
+    assert.equal(noMail.body.mail.sent, false);
+    assert.equal(sent.length, 1);
+
+    // 送信に失敗しても登録は成功する
+    mailer.sendPrereg = async () => { throw new Error('SMTP down'); };
+    const failed = await s.call('POST', '/api/public/preregistrations', {
+      body: guest({ event_token: ev.public_token, guest_email: 'ai@example.com' }),
+    });
+    assert.equal(failed.status, 201);
+    assert.deepEqual(failed.body.mail, { sent: false, reason: 'メール送信に失敗しました' });
+  } finally {
+    await s.stop();
+  }
+});
