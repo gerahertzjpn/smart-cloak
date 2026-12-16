@@ -9,7 +9,8 @@ const TYPES = { banquet: '宴会', hotel: 'ホテル宿泊', other: 'その他' 
 const md = (iso) => `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}`;
 const jstToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 
-const linkFor = (event) => `${location.origin}/pre?e=${event.public_token}`;
+const origin = meta.publicUrl || location.origin; // お客様に渡すリンクは独自ドメインにする
+const linkFor = (event) => `${origin}/pre?e=${event.public_token}`;
 const selectedEvent = () => meta.events.find((e) => String(e.event_id) === $('event-pick').value) ?? null;
 
 // ---------- I. 宴会のリンク ----------

@@ -135,7 +135,11 @@ export function apiRouter({ db, photos, mailer, publicUrl, allowRequest = () => 
     const events = await db.query(
       `SELECT event_id, name, venue, starts_at, ends_at, public_token FROM events ORDER BY starts_at DESC LIMIT 50`,
     );
-    res.json({ staff, itemTypes, events, mailEnabled: mailer.enabled, storage: photos.kind, db: db.kind });
+    // publicUrl：お客様に渡すリンクの基本の URL（独自ドメイン）。未設定なら null（画面は開いているサイトの URL を使う）
+    res.json({
+      staff, itemTypes, events, mailEnabled: mailer.enabled, storage: photos.kind, db: db.kind,
+      publicUrl: publicUrl ? publicUrl.replace(/\/$/, '') : null,
+    });
   });
 
   // イベント（宴会）の登録

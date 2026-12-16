@@ -4,12 +4,13 @@ import { api, qrUrl, fmtTime } from './common.js';
 const $ = (id) => document.getElementById(id);
 const eventId = new URLSearchParams(location.search).get('event');
 
-let url = `${location.origin}/pre`;
+const meta = await api('/meta');
+const origin = meta.publicUrl || location.origin; // ポスターの QR は独自ドメインにする
+let url = `${origin}/pre`;
 if (eventId) {
-  const meta = await api('/meta');
   const event = meta.events.find((e) => String(e.event_id) === eventId);
   if (event) {
-    url = `${location.origin}/pre?e=${event.public_token}`;
+    url = `${origin}/pre?e=${event.public_token}`;
     $('event-name').hidden = false;
     $('event-name').textContent = event.name;
     $('event-time').hidden = false;

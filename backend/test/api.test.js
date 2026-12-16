@@ -50,6 +50,7 @@ test('マスタを取得できる', async () => {
   assert.equal(body.staff.length, 2);
   assert.deepEqual(body.itemTypes.map((t) => t.name), ['キャリー', '手荷物', '紙袋', 'コート']);
   assert.equal(body.db, 'pglite');
+  assert.equal(body.publicUrl, null); // テストでは PUBLIC_URL なし
 });
 
 test('お預かりを登録すると、空き棚が自動で割り当てられる', async () => {

@@ -71,5 +71,5 @@ unset SMTP_PASS
 VM_IP=$(gcloud compute addresses describe "$VM_IP_NAME" --region "$REGION" --format='value(address)')
 echo "== 見本の引換券メールを $TEST_TO に送ります"
 gcloud compute ssh "$VM_NAME" --zone "$ZONE" --quiet --command \
-  "sudo bash -c 'set -a; . $APP_ENV; set +a; export PUBLIC_URL=https://${VM_IP//./-}.sslip.io; cd /opt/smart-cloak/backend && sudo -E -u cloak /usr/local/bin/node scripts/mailtest.js \"$TEST_TO\"'"
+  "sudo bash -c 'set -a; . $APP_ENV; set +a; export PUBLIC_URL=https://${VM_DOMAIN:-${VM_IP//./-}.sslip.io}; cd /opt/smart-cloak/backend && sudo -E -u cloak /usr/local/bin/node scripts/mailtest.js \"$TEST_TO\"'"
 echo "完了。メールが届かない場合は、迷惑メールのフォルダも確認してください。"

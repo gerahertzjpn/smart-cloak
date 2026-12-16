@@ -16,3 +16,6 @@ VM_NAME=smart-cloak-vm
 ZONE=asia-northeast1-b
 VM_IP_NAME=smart-cloak-ip
 VM_TAG=smart-cloak-web
+# サイトの独自ドメイン（DNS で A レコードを固定IPに向けておく）。空なら <IP>.sslip.io だけを使う。
+# sslip.io のリンクはメールの迷惑メール判定で止められることがあるため、メールを送るなら独自ドメインにする。
+VM_DOMAIN=cloak.yarik.tokyo
