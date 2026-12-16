@@ -16,7 +16,7 @@
 | `GET /api/qr.svg?data=...`          | QRコードの画像（SVG）                  | 画像 |
 | `GET /t/{token}`                    | お客様用の引換券ページ（HTML）          | 画面 |
 | `GET /api/public/events/{public_token}` | 宴会ごとの事前登録リンク用 | `name, venue, starts_at, event_date, opens_at, open, closed` |
-| `POST /api/public/preregistrations` | 事前登録。送るもの：`guest_name, guest_phone, guest_email?, note?, consent: true, website`（空であること）に加えて、宴会のリンクなら `event_token`、それ以外は `guest_type`（`banquet`/`hotel`/`other`）と `visit_date`（今日〜3日後） | 201 `{ prereg_token, url }` |
+| `POST /api/public/preregistrations` | 事前登録。送るもの：`guest_name, guest_phone, guest_email?, note?, consent: true, website`（空であること）に加えて、宴会のリンクなら `event_token`、それ以外は `guest_type`（`banquet`/`hotel`/`other`）と `visit_date`（今日〜3日後） | 201 `{ prereg_token, url, mail: { sent, reason? } }`（メールアドレスがあれば、QRのページのリンクをメールで送る。送れなくても登録は成功） |
 | `GET /api/public/preregistrations/{token}` | 事前登録QRのページ用（電話・メールは返さない） | `prereg_token, guest_name, guest_type, event_name, event_starts_at, valid_from, valid_until, state, item_count, stored_count` |
 | `POST /api/public/preregistrations/lookup` | ホテルの予約番号で呼び出す。送るもの：`booking_ref, phone_last4` | `{ prereg_token, url }`。見つからなければ 404（理由は分けない） |
 | `GET /pre`、`GET /r/{token}`        | 事前登録フォーム、事前登録QRのページ（HTML） | 画面 |

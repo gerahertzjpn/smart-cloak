@@ -406,7 +406,7 @@ export function apiRouter({ db, photos, mailer, publicUrl, allowRequest = () => 
     );
   });
 
-  addPreregRoutes(r, { db, baseUrl, allowRequest });
+  addPreregRoutes(r, { db, baseUrl, allowRequest, mailer });
 
   return r;
 }

@@ -62,6 +62,16 @@ test('設定があれば、送信者の表示名つきで引換券メールを�
     assert.match(body, /山田 太郎 様/);
     assert.match(body, /お預かり品：2 点/);
     assert.match(body, /https:\/\/cloak\.example\/t\/abc/);
+
+    await mailer.sendPrereg({
+      to: 'guest@example.com', guestName: '小林 愛', eventName: '伊藤家・中村家 披露宴', dateText: '12月17日',
+      passUrl: 'https://cloak.example/r/xyz',
+    });
+    assert.equal(mails.length, 2);
+    const prereg = Buffer.from(mails[1].data.split('\n\n').slice(1).join(''), 'base64').toString('utf8');
+    assert.match(prereg, /小林 愛 様/);
+    assert.match(prereg, /ご利用日：12月17日/);
+    assert.match(prereg, /https:\/\/cloak\.example\/r\/xyz/);
   } finally {
     server.close();
   }

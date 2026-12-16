@@ -62,8 +62,23 @@ export async function loadPrereg(q, token) {
   return p ?? null;
 }
 
-export function addPreregRoutes(r, { db, baseUrl, allowRequest }) {
+export function addPreregRoutes(r, { db, baseUrl, allowRequest, mailer }) {
   const passUrl = (req, token) => `${baseUrl(req)}/r/${token}`;
+
+  // 事前登録の確認メール。送れなくても登録は成功にする（QRは画面に出ているため）。
+  async function sendPreregMail({ to, guestName, eventId, validFrom, passUrl: url }) {
+    if (!to) return { sent: false, reason: 'メールアドレスが未入力です' };
+    if (!mailer?.enabled) return { sent: false, reason: 'メール送信が未設定です' };
+    try {
+      const [event] = eventId ? await db.query('SELECT name FROM events WHERE event_id = $1', [eventId]) : [];
+      const [, m, d] = validFrom.split('-').map(Number);
+      await mailer.sendPrereg({ to, guestName, eventName: event?.name, dateText: `${m}月${d}日`, passUrl: url });
+      return { sent: true };
+    } catch (err) {
+      console.error('[mail] 事前登録のメールを送れませんでした', err);
+      return { sent: false, reason: 'メール送信に失敗しました' };
+    }
+  }
 
   async function eventByToken(value) {
     const token = extractUuid(value);
@@ -119,7 +134,9 @@ export function addPreregRoutes(r, { db, baseUrl, allowRequest }) {
        RETURNING prereg_token`,
       [guestType, eventId, guestName, guestPhone, guestEmail, note, validFrom],
     );
-    res.status(201).json({ prereg_token: row.prereg_token, url: passUrl(req, row.prereg_token) });
+    const url = passUrl(req, row.prereg_token);
+    const mail = await sendPreregMail({ to: guestEmail, guestName, eventId, validFrom, passUrl: url });
+    res.status(201).json({ prereg_token: row.prereg_token, url, mail });
   });
 
   // 事前登録QRのページ用（電話番号・メールアドレスは返さない）

@@ -4,7 +4,9 @@ import { esc, fmtTime } from './common.js';
 import { saveQr } from './qrsave.js';
 
 const token = location.pathname.split('/').pop();
-const isNew = new URLSearchParams(location.search).has('new');
+const params = new URLSearchParams(location.search);
+const isNew = params.has('new');
+const mailSent = params.has('mail');
 const box = document.getElementById('content');
 
 const TYPES = { banquet: 'ご宴会・パーティー', hotel: 'ホテルにご宿泊', other: 'クロークのご利用' };
@@ -36,7 +38,7 @@ try {
 
   box.className = '';
   box.innerHTML = `
-    ${isNew && msg.qr ? '<div class="alert ok">登録が完了しました。</div>' : ''}
+    ${isNew && msg.qr ? `<div class="alert ok">登録が完了しました。${mailSent ? '<br>このページのリンクをメールでもお送りしました。' : ''}</div>` : ''}
     <p class="guest">${esc(p.guest_name)} 様</p>
     <p class="muted">${p.event_name ? `${esc(p.event_name)}<br>${esc(fmtTime(p.event_starts_at))}` : `${esc(TYPES[p.guest_type] ?? '')}・${esc(period(p))}`}</p>
     ${msg.qr ? `<div class="qr"><img src="/api/qr.svg?data=${encodeURIComponent(qrData)}" alt="事前登録のQRコード"></div>` : ''}
