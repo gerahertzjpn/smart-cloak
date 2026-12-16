@@ -240,6 +240,34 @@ export function apiRouter({ db, photos, mailer, publicUrl, allowRequest = () => 
     res.json(await sendTicket(req, deposit));
   });
 
+  // 事前に印刷したタグ（シール）を荷物に貼ったとき：シールの QR を、その荷物のタグとして登録する。
+  // シールの QR は印刷ページがその場で作った UUID。使い捨てなので、一度使ったシールは使えない。
+  r.post('/items/:id/tag', async (req, res) => {
+    const itemId = toId(req.params.id, '荷物番号');
+    const tag = tokenParam(req.body?.tag, 'タグ');
+    const [item] = await db.query('SELECT item_id, status, tag_token FROM items WHERE item_id = $1', [itemId]);
+    if (!item) throw new HttpError(404, '荷物が見つかりません');
+    if (item.status !== 'stored') throw new HttpError(409, 'この荷物はすでにお渡し済みです');
+    if (item.tag_token === tag) return res.json({ item_id: itemId, tag_token: tag });
+    // お客様の引換券・事前登録の QR を間違えて読み取ったとき
+    const [other] = await db.query(
+      `SELECT 'ticket' AS kind FROM deposits WHERE ticket_token = $1
+       UNION ALL SELECT 'prereg' FROM preregistrations WHERE prereg_token = $1
+       UNION ALL SELECT 'tag' FROM items WHERE tag_token = $1`,
+      [tag],
+    );
+    if (other?.kind === 'tag') throw new HttpError(409, 'このタグはすでに別の荷物に使われています。新しいシールを貼ってください');
+    if (other) throw new HttpError(400, 'これはお客様のQRです。荷物に貼ったタグ（シール）を読み取ってください');
+    try {
+      await db.query('UPDATE items SET tag_token = $2 WHERE item_id = $1', [itemId, tag]);
+    } catch (err) {
+      // 同時に同じシールを読み取った場合（UNIQUE 制約）
+      if (err.code === '23505') throw new HttpError(409, 'このタグはすでに別の荷物に使われています。新しいシールを貼ってください');
+      throw err;
+    }
+    res.json({ item_id: itemId, tag_token: tag });
+  });
+
   // 荷物の写真をアップロード（本文が画像そのもの）
   r.post(
     '/items/:id/photos',

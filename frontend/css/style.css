@@ -459,3 +459,10 @@ details summary { cursor: pointer; }
 .guest-card .booking-box form { margin-top: 14px; }
 .import-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .import-table th, .import-table td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; }
+
+/* ---------- タグ（シール） ---------- */
+input[type="number"] { font: inherit; color: var(--text); background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; }
+.choice-inline { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text); letter-spacing: 0; }
+.choice-inline input { width: auto; }
+.item-card .tag-state { font-size: 13px; }
+.item-card.next-tag { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold) inset; }
