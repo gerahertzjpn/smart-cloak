@@ -65,6 +65,23 @@
       <div id="form-error" class="alert ng" hidden></div>
       <button type="submit" class="btn btn-primary btn-big" id="submit-btn">登録してQRコードを受け取る</button>
     </form>
+
+    <details class="booking-box" id="booking-box" hidden>
+      <summary>ホテルの予約番号をお持ちの方はこちら</summary>
+      <form id="booking-form" novalidate>
+        <p class="muted small">ご予約の情報からQRコードをお出しします。入力は2つだけです。</p>
+        <div class="field">
+          <label for="booking-ref">予約番号</label>
+          <input id="booking-ref" type="text" autocomplete="off" placeholder="例：R-20261210-001" maxlength="50">
+        </div>
+        <div class="field">
+          <label for="phone-last4">ご予約の電話番号の下4桁</label>
+          <input id="phone-last4" type="tel" inputmode="numeric" autocomplete="off" placeholder="例：5678" maxlength="4">
+        </div>
+        <div id="booking-error" class="alert ng" hidden></div>
+        <button type="submit" class="btn btn-big" id="booking-btn">予約を確認してQRコードを受け取る</button>
+      </form>
+    </details>
   </div>
   <script type="module" src="/js/pre.js"></script>
 </body>

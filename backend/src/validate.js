@@ -89,3 +89,6 @@ export function dateParam(value, label, { required = true } = {}) {
   }
   return iso;
 }
+
+// 予約番号の比較用：半角・大文字にし、英数字以外を取り除く（'R-0012' と 'r0012' を同じとみなす）
+export const normalizeRef = (value) => String(value ?? '').normalize('NFKC').toUpperCase().replace(/[^0-9A-Z]/g, '');

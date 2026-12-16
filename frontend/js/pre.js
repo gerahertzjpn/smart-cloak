@@ -37,6 +37,7 @@ async function init() {
     if (event.closed) return message('この宴会の事前登録は終了しました。');
     if (!event.open) return message(`事前登録は ${fmtTime(event.opens_at)} から受け付けます。`);
   } else {
+    $('booking-box').hidden = false; // 予約番号での呼び出し（宴会のリンクでは出さない）
     $('visit-date').innerHTML = [0, 1, 2, 3]
       .map((n) => `<option value="${jstDay(n)}">${dayLabel(jstDay(n), n)}</option>`)
       .join('');
@@ -79,6 +80,25 @@ $('pre-form').addEventListener('submit', async (e) => {
     fail(err.message);
     button.disabled = false;
     button.textContent = '登録してQRコードを受け取る';
+  }
+});
+
+// ホテルの予約番号＋電話番号の下4桁で、取り込み済みの予約を呼び出す
+$('booking-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('booking-error').hidden = true;
+  const button = $('booking-btn');
+  button.disabled = true;
+  try {
+    const { prereg_token } = await api('/public/preregistrations/lookup', {
+      method: 'POST',
+      body: { booking_ref: $('booking-ref').value, phone_last4: $('phone-last4').value },
+    });
+    location.href = `/r/${prereg_token}`;
+  } catch (err) {
+    $('booking-error').hidden = false;
+    $('booking-error').textContent = err.message;
+    button.disabled = false;
   }
 });
 
