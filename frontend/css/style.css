@@ -454,3 +454,8 @@ details summary { cursor: pointer; }
 .link-qr img { display: block; width: 100%; }
 .prereg-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; }
 .prereg-row .note { font-size: 13px; color: var(--warn); margin-top: 4px; }
+.guest-card .booking-box { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 16px; }
+.guest-card .booking-box summary { cursor: pointer; color: var(--gold); font-size: 14px; }
+.guest-card .booking-box form { margin-top: 14px; }
+.import-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.import-table th, .import-table td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; }

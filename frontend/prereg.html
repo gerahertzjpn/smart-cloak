@@ -52,6 +52,21 @@
       </form>
       <div id="list" class="mt"></div>
     </section>
+
+    <section class="section">
+      <div class="section-head"><span class="num">III.</span><h2>ホテルの予約データの取り込み</h2><span class="rule"></span>
+        <span class="aside">追加機能</span></div>
+      <p class="muted">ホテルの予約システムから出力した CSV を取り込むと、予約ごとに個人リンクができます。
+        ホテルが予約確認メールにリンクを入れると、お客様は何も入力せずにQRを受け取れます。</p>
+      <p class="muted" style="font-size:13px">CSV の1行目（見出し）：予約番号, 氏名, 電話番号, メールアドレス, チェックイン, チェックアウト（電話番号・メールは空でも可）</p>
+      <div class="actions">
+        <label class="btn btn-primary" for="csv-file">CSV ファイルを選ぶ</label>
+        <input id="csv-file" type="file" accept=".csv,text/csv" hidden>
+        <button type="button" class="btn" id="sample-btn">デモ用のサンプル CSV をダウンロード</button>
+      </div>
+      <div id="import-preview" class="mt" hidden></div>
+      <div id="import-result" class="mt" hidden></div>
+    </section>
   </main>
   <script type="module" src="/js/prereg.js"></script>
 </body>

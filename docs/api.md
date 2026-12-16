@@ -18,6 +18,7 @@
 | `GET /api/public/events/{public_token}` | 宴会ごとの事前登録リンク用 | `name, venue, starts_at, event_date, opens_at, open, closed` |
 | `POST /api/public/preregistrations` | 事前登録。送るもの：`guest_name, guest_phone, guest_email?, note?, consent: true, website`（空であること）に加えて、宴会のリンクなら `event_token`、それ以外は `guest_type`（`banquet`/`hotel`/`other`）と `visit_date`（今日〜3日後） | 201 `{ prereg_token, url }` |
 | `GET /api/public/preregistrations/{token}` | 事前登録QRのページ用（電話・メールは返さない） | `prereg_token, guest_name, guest_type, event_name, event_starts_at, valid_from, valid_until, state, item_count, stored_count` |
+| `POST /api/public/preregistrations/lookup` | ホテルの予約番号で呼び出す。送るもの：`booking_ref, phone_last4` | `{ prereg_token, url }`。見つからなければ 404（理由は分けない） |
 | `GET /pre`、`GET /r/{token}`        | 事前登録フォーム、事前登録QRのページ（HTML） | 画面 |
 
 ## スタッフ向け
@@ -37,6 +38,7 @@
 | お渡し            | `POST /api/tickets/{token}/items/{item_id}/return`   | `staff_id, method: "tag" または "photo"`    | `{ item_id, status, deposit_status, remaining }` |
 | 事前登録の読み取り | `GET /api/preregistrations/{token}`                 | —（token はスキャンした文字列や URL でも可） | 事前登録の全項目＋`event_name, expired, active_deposits, deposit_count, url` |
 | 事前登録の一覧    | `GET /api/preregistrations?event_id=&date=&q=`       | —（`event_id` があればその宴会の全件、なければ `date`（初期値：今日）に有効なもの。`q` は名前・電話番号） | 一覧（電話番号は `guest_phone_masked` だけ） |
+| 予約データの取り込み | `POST /api/preregistrations/import`               | `{ rows: [{ line?, booking_ref, guest_name, guest_phone?, guest_email?, valid_from, valid_until }] }`（1000件・1MB まで。`line` は CSV の行番号） | `{ created, updated, errors: [{ row, message }], rows: [{ booking_ref, guest_name, url }] }` |
 | 棚の状況          | `GET /api/locations`                                 | —                                          | `{ shelves: [...棚と中の荷物], unassigned: [...] }` |
 | 保管中の荷物      | `GET /api/items?event_id=&item_type_id=`             | —                                          | 荷物の一覧（写真ID・棚・お客様名つき） |
 
@@ -83,5 +85,7 @@
   - 72時間ルール：宴会のリンクは開始の72時間前から宴会の日の終わりまで、それ以外はご利用日が今日〜3日後のときだけ登録できる。
   - 期限切れ（`valid_until` が今日より前）でも、スタッフはお預かりに使える（画面に注意を表示）。取り消し済みは 400。
   - お客様向けの API は、同じ IP から10分に10回まで（超えたら 429）。
+  - 予約データの取り込み：正しい行は取り込み、エラーの行は理由を返す。同じ予約番号（英数字だけで比較）は更新。取り消し済みは更新しない。
+  - 予約番号での呼び出し：取り込んだ予約に電話番号がないと使えない。期限切れ・取り消し済みは見つからない。
   - `GET /api/public/preregistrations/{token}` の `state`：`upcoming`／`today`／`stored`／`returned`／`expired`／`cancelled`。
 - **QRの中身**：引換券QR＝`ticket_token`、荷物タグQR＝`tag_token`、事前登録QR＝`/r/{prereg_token}` の URL（いずれもUUID）。

@@ -26,6 +26,8 @@ export function createApp({
 
   app.get('/healthz', (req, res) => res.json({ ok: true }));
   app.use(staffAuth(passcode));
+  // 予約データの取り込みだけは大きくなるので 1MB まで（全体の設定より前に置く）
+  app.use('/api/preregistrations/import', express.json({ limit: '1mb' }));
   app.use(express.json({ limit: '100kb' }));
   app.use('/api', apiRouter({ db, photos, mailer, publicUrl, allowRequest: createRateLimiter(rateLimit) }));
   app.use('/api', (req, res) => res.status(404).json({ error: 'API が見つかりません' }));
