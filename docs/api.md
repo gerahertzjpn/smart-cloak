@@ -22,11 +22,11 @@
 |-------------------|------------------------------------------------------|--------------------------------------------|----------|
 | 初期表示          | `GET /api/meta`                                      | —                                          | `staff, itemTypes, events, mailEnabled, storage, db` |
 | イベント登録      | `POST /api/events`                                   | `name, venue, starts_at`                   | 登録したイベント |
-| お預かり          | `POST /api/deposits`                                 | `guest_name, guest_email?, note?, event_id?, staff_id, items: [{item_type_id, note?}]` | `{ deposit, mail: {sent, reason?} }` |
+| お預かり          | `POST /api/deposits`                                 | `guest_name, guest_email?, guest_phone?, note?, event_id?, staff_id, items: [{item_type_id, note?}]` | `{ deposit, mail: {sent, reason?} }` |
 | 写真              | `POST /api/items/{item_id}/photos`                   | 画像そのもの（`image/jpeg` か `image/png`、8MB まで） | `{ photo_id }` |
 | 写真の表示        | `GET /api/photos/{photo_id}`                         | —                                          | 画像 |
 | お預かりの取得    | `GET /api/deposits/{deposit_id}`                     | —                                          | deposit（下記） |
-| 名前で検索        | `GET /api/deposits?q=名前`                           | —                                          | 保管中のお預かりの一覧 |
+| 名前・電話で検索  | `GET /api/deposits?q=名前または電話番号`             | —（4桁以上の数字なら電話番号の全部または下の桁で検索） | 保管中のお預かりの一覧（電話番号は `guest_phone_masked`：`***-1234` だけ） |
 | メール再送        | `POST /api/deposits/{deposit_id}/send-ticket`        | —                                          | `{ sent, reason? }` |
 | お引き取り受付    | `GET /api/tickets/{token}?staff_id=`                 | —（token はスキャンした文字列やURLでも可） | deposit（下記） |
 | 照合              | `POST /api/tickets/{token}/verify`                   | `tag, staff_id`                            | `{ match, result: ok/mismatch/not_found, item_id?, already_returned?, message }` |
@@ -43,6 +43,7 @@
   "ticket_url": "https://.../t/7397820e-....",
   "guest_name": "高橋 健",
   "guest_email": null,
+  "guest_phone": "09012345678",
   "note": null,
   "status": "stored",
   "event_id": 1,
@@ -71,4 +72,5 @@
 - **タグ脱落時**：`method: "photo"` で、写真とお客様への確認によりお渡しできる（記録が残る）。
 - **棚の割り当て**：荷物の種類のサイズ（S/M/L）の空き棚を選ぶ。空いていなければ大きい棚、
   それもなければ `location_code: null`（画面に「空き棚なし」と表示）。
+- **電話番号**：全角・ハイフン・空白は取り除き、数字だけで保存する（海外の番号は先頭に `+`）。形式が違えば 400。
 - **QRの中身**：引換券QR＝`ticket_token`、荷物タグQR＝`tag_token`（どちらもUUID）。

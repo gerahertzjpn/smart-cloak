@@ -30,4 +30,7 @@ INSERT INTO item_photos (item_id, storage_path) VALUES
   (2, 'gs://smart-cloak-photos/photos/2/sample.jpg'),
   (3, 'gs://smart-cloak-photos/photos/3/sample.jpg');
 
+-- 電話番号（003_guest_phone）。お客様2は電話番号なし
+UPDATE deposits SET guest_phone = '09012345678' WHERE deposit_id = 1;
+
 COMMIT;

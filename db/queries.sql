@@ -61,3 +61,8 @@ ORDER BY l.code;
 UPDATE deposits
 SET guest_email = NULL
 WHERE returned_at < now() - INTERVAL '30 days' AND guest_email IS NOT NULL;
+
+-- 8. 個人情報：返却から30日経過した電話番号を削除
+UPDATE deposits
+SET guest_phone = NULL
+WHERE returned_at < now() - INTERVAL '30 days' AND guest_phone IS NOT NULL;

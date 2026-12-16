@@ -67,7 +67,7 @@ $('name-search').addEventListener('submit', async (e) => {
       ? rows
           .map(
             (r) => `<button class="btn" data-token="${esc(r.ticket_token)}">
-              <span><strong>${esc(r.guest_name)}</strong> 様　${r.item_count}点</span>
+              <span><strong>${esc(r.guest_name)}</strong> 様　${r.item_count}点${r.guest_phone_masked ? `　📞 ${esc(r.guest_phone_masked)}` : ''}</span>
               <span class="muted">${esc(r.event_name ?? '')} ${fmtTime(r.received_at)}</span>
             </button>`,
           )
