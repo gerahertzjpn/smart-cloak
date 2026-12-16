@@ -3,6 +3,7 @@
 #   make vm-secrets
 # - app_user（サーバー用DBユーザー）のパスワードを Cloud SQL に設定
 # - VM の /etc/smart-cloak/app.env（root だけが読める）に接続設定を書き込み、アプリを再起動
+#   （メールの設定 SMTP_*・MAIL_FROM は make vm-mail で入れたものをそのまま残す）
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source infra/config.sh
@@ -42,6 +43,6 @@ printf '%s\n' "$CA" | gcloud compute ssh "$VM_NAME" --zone "$ZONE" --quiet \
 printf 'DB_HOST=%s\nDB_NAME=%s\nDB_USER=app_user\nDB_PASSWORD=%s\nDB_SSL_CA=/etc/smart-cloak/server-ca.pem\nPHOTO_BUCKET=%s\nSTAFF_PASSCODE=%s\n' \
   "$SQL_IP" "$DB_NAME" "$DB_PASS" "$BUCKET" "$STAFF" \
   | gcloud compute ssh "$VM_NAME" --zone "$ZONE" --quiet \
-      --command 'sudo install -m 600 /dev/stdin /etc/smart-cloak/app.env && if systemctl cat smart-cloak >/dev/null 2>&1; then sudo systemctl restart smart-cloak && sleep 3 && sudo systemctl --no-pager --lines=5 status smart-cloak; else echo "VM はまだ準備中です。準備が終わると自動でアプリが起動します。"; fi'
+      --command 'sudo sh -c "umask 077; { cat; grep -E \"^(SMTP_|MAIL_FROM)\" /etc/smart-cloak/app.env 2>/dev/null || true; } > /etc/smart-cloak/app.env.new && mv /etc/smart-cloak/app.env.new /etc/smart-cloak/app.env" && if systemctl cat smart-cloak >/dev/null 2>&1; then sudo systemctl restart smart-cloak && sleep 3 && sudo systemctl --no-pager --lines=5 status smart-cloak; else echo "VM はまだ準備中です。準備が終わると自動でアプリが起動します。"; fi'
 unset DB_PASS STAFF
 echo "完了。設定を VM に保存しました。"
