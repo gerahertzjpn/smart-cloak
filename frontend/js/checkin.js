@@ -146,6 +146,7 @@ $('checkin-form').addEventListener('submit', async (e) => {
       body: {
         guest_name: $('guest-name').value,
         guest_email: $('guest-email').value,
+        guest_phone: $('guest-phone').value,
         note: $('deposit-note').value,
         event_id: state.eventId,
         staff_id: staffId,

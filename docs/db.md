@@ -33,7 +33,7 @@ events ──< deposits ──< items ──< item_photos
 | `events`            | 宴会・イベント（会場、開始・終了時刻）           |
 | `locations`         | 棚：コード `A-3`、サイズ S/M/L、収容数           |
 | `item_types`        | 荷物の種類：キャリー、手荷物、紙袋、コート       |
-| `deposits`          | 1回のお預かり＝引換券1枚：氏名、メール、状態     |
+| `deposits`          | 1回のお預かり＝引換券1枚：氏名、メール、電話番号、状態 |
 | `items`             | 荷物1つ：種類、棚、状態                          |
 | `item_photos`       | Cloud Storage 上の写真のパス                     |
 | `item_movements`    | 荷物の棚移動の履歴                               |
@@ -62,4 +62,7 @@ events ──< deposits ──< items ──< item_photos
 
 ## 個人情報
 
-`deposits.guest_email` は返却から30日後に削除します（`db/queries.sql` のクエリ7）。
+`deposits.guest_email` と `deposits.guest_phone` は返却から30日後に削除します（`db/queries.sql` のクエリ7・8）。
+
+電話番号（`guest_phone`）は数字だけで保存します（ハイフンなし。海外の番号は先頭に `+`）。
+お引き取りでは、電話番号の全部または下4桁で検索できます。画面には `***-1234` の形でだけ表示します。

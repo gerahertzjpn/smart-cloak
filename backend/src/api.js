@@ -5,45 +5,14 @@ import express from 'express';
 import QRCode from 'qrcode';
 import { contentTypeOf } from './storage.js';
 
-export class HttpError extends Error {
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
-}
+import {
+  HttpError, extractUuid, toId, optionalId, text, tokenParam, email, normalizePhone, maskPhone, phoneQuery,
+} from './validate.js';
 
-// ---------- 入力チェック用の小さな関数 ----------
+export { HttpError, extractUuid }; // server.js とテストが使う
 
-const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // 必要なサイズの棚が空いていないときは、より大きい棚を使う
 const SIZE_FALLBACK = { S: ['S', 'M', 'L'], M: ['M', 'L'], L: ['L'] };
-
-// スキャナーで読んだ文字列やURLから UUID（引換券・タグのトークン）を取り出す
-export const extractUuid = (text) => {
-  const m = String(text ?? '').match(UUID_RE);
-  return m ? m[0].toLowerCase() : null;
-};
-
-const toId = (value, label) => {
-  const n = Number(value);
-  if (!Number.isInteger(n) || n <= 0) throw new HttpError(400, `${label}が正しくありません`);
-  return n;
-};
-const optionalId = (value, label) => (value == null || value === '' ? null : toId(value, label));
-
-const text = (value, label, { required = false, max = 200 } = {}) => {
-  const s = typeof value === 'string' ? value.trim() : '';
-  if (required && !s) throw new HttpError(400, `${label}を入力してください`);
-  if (s.length > max) throw new HttpError(400, `${label}は${max}文字以内で入力してください`);
-  return s || null;
-};
-
-const tokenParam = (value, label) => {
-  const token = extractUuid(value);
-  if (!token) throw new HttpError(400, `${label}を読み取れませんでした`);
-  return token;
-};
 
 // ---------- DB の読み取り ----------
 
@@ -51,7 +20,7 @@ const tokenParam = (value, label) => {
 async function loadDeposit(q, by, value) {
   const where = { id: 'd.deposit_id', token: 'd.ticket_token' }[by];
   const [deposit] = await q(
-    `SELECT d.deposit_id, d.ticket_token, d.guest_name, d.guest_email, d.note, d.status,
+    `SELECT d.deposit_id, d.ticket_token, d.guest_name, d.guest_email, d.guest_phone, d.note, d.status,
             d.received_at, d.ticket_sent_at, d.returned_at,
             d.event_id, e.name AS event_name, s.name AS received_by_name
        FROM deposits d
@@ -188,8 +157,8 @@ export function apiRouter({ db, photos, mailer, publicUrl }) {
   r.post('/deposits', async (req, res) => {
     const body = req.body ?? {};
     const guestName = text(body.guest_name, 'お名前', { required: true, max: 100 });
-    const guestEmail = text(body.guest_email, 'メールアドレス', { max: 254 });
-    if (guestEmail && !EMAIL_RE.test(guestEmail)) throw new HttpError(400, 'メールアドレスの形式が正しくありません');
+    const guestEmail = email(body.guest_email);
+    const guestPhone = normalizePhone(body.guest_phone);
     const note = text(body.note, '特記事項', { max: 500 });
     const staffId = toId(body.staff_id, '担当スタッフ');
     const eventId = optionalId(body.event_id, 'イベント');
@@ -205,9 +174,9 @@ export function apiRouter({ db, photos, mailer, publicUrl }) {
         (await q('SELECT item_type_id, size_class FROM item_types')).map((t) => [t.item_type_id, t.size_class]),
       );
       const [d] = await q(
-        `INSERT INTO deposits (event_id, guest_name, guest_email, note, received_by)
-         VALUES ($1, $2, $3, $4, $5) RETURNING deposit_id`,
-        [eventId, guestName, guestEmail, note, staffId],
+        `INSERT INTO deposits (event_id, guest_name, guest_email, guest_phone, note, received_by)
+         VALUES ($1, $2, $3, $4, $5, $6) RETURNING deposit_id`,
+        [eventId, guestName, guestEmail, guestPhone, note, staffId],
       );
       for (const it of items) {
         if (!types.has(it.typeId)) throw new HttpError(400, '荷物の種類が正しくありません');
@@ -226,19 +195,24 @@ export function apiRouter({ db, photos, mailer, publicUrl }) {
     res.status(201).json({ deposit, mail });
   });
 
-  // 氏名でお預かりを検索（引換券を表示できないお客様のため）
+  // 氏名または電話番号でお預かりを検索（引換券を表示できないお客様のため）
+  // q が4桁以上の数字なら電話番号（全部、または下の桁が一致）、それ以外は名前の一部で探す。
   r.get('/deposits', async (req, res) => {
-    const name = text(req.query.q, '検索する名前', { required: true, max: 100 });
-    const pattern = `%${name.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+    const q = text(req.query.q, '検索する名前または電話番号', { required: true, max: 100 });
+    const phone = phoneQuery(q);
+    const where = phone ? `d.guest_phone LIKE '%' || $1` : 'd.guest_name ILIKE $1';
+    const value = phone ?? `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
     const rows = await db.query(
-      `SELECT d.deposit_id, d.ticket_token, d.guest_name, d.status, d.received_at, e.name AS event_name,
+      `SELECT d.deposit_id, d.ticket_token, d.guest_name, d.guest_phone, d.status, d.received_at,
+              e.name AS event_name,
               (SELECT COUNT(*)::int FROM items i WHERE i.deposit_id = d.deposit_id) AS item_count
          FROM deposits d LEFT JOIN events e ON e.event_id = d.event_id
-        WHERE d.status IN ('stored', 'partially_returned') AND d.guest_name ILIKE $1
+        WHERE d.status IN ('stored', 'partially_returned') AND ${where}
         ORDER BY d.received_at DESC LIMIT 20`,
-      [pattern],
+      [value],
     );
-    res.json(rows);
+    // 電話番号そのものは返さず、下4桁だけを返す
+    res.json(rows.map(({ guest_phone, ...row }) => ({ ...row, guest_phone_masked: maskPhone(guest_phone) })));
   });
 
   r.get('/deposits/:id', async (req, res) => {

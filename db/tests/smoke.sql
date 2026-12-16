@@ -40,6 +40,16 @@ BEGIN
     NULL;
   END;
 
+  -- 7. 電話番号は数字だけ（ハイフン入りは登録できない）
+  SELECT COUNT(*) INTO n FROM deposits WHERE guest_phone = '09012345678';
+  IF n <> 1 THEN RAISE EXCEPTION '電話番号：テストデータが % 件', n; END IF;
+  BEGIN
+    UPDATE deposits SET guest_phone = '090-1234-5678' WHERE deposit_id = 2;
+    RAISE EXCEPTION 'CHECK制約が効いていない：ハイフン入りの電話番号';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+
   RAISE NOTICE 'smoke：すべてのチェックに合格';
 END
 $$;
