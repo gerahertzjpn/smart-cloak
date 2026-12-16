@@ -30,6 +30,15 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
 
+  -- 事前登録は追加できるが、削除はできない
+  INSERT INTO preregistrations (source, guest_type, guest_name, valid_from, valid_until, consent_at)
+  VALUES ('self', 'other', '権限テスト', CURRENT_DATE, CURRENT_DATE, now());
+  BEGIN
+    EXECUTE 'DELETE FROM preregistrations WHERE prereg_id = -1';
+    RAISE EXCEPTION 'app_user が preregistrations のレコードを削除できてしまった';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+
   -- マイグレーション履歴の改ざんはできない
   BEGIN
     EXECUTE 'INSERT INTO schema_migrations (version) VALUES (''999_fake'')';

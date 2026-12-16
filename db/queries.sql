@@ -66,3 +66,8 @@ WHERE returned_at < now() - INTERVAL '30 days' AND guest_email IS NOT NULL;
 UPDATE deposits
 SET guest_phone = NULL
 WHERE returned_at < now() - INTERVAL '30 days' AND guest_phone IS NOT NULL;
+
+-- 9. 個人情報：利用期間の最後の日から30日経過した事前登録の電話番号・メールアドレスを削除
+UPDATE preregistrations
+SET guest_phone = NULL, guest_email = NULL, updated_at = now()
+WHERE valid_until < CURRENT_DATE - 30 AND (guest_phone IS NOT NULL OR guest_email IS NOT NULL);

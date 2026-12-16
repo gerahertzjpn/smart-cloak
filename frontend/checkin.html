@@ -23,6 +23,15 @@
     <form id="checkin-form" autocomplete="off">
       <section class="section">
         <div class="section-head"><span class="num">I.</span><h2>お客様情報</h2><span class="rule"></span></div>
+        <div class="prereg-box">
+          <label for="prereg-input">事前登録のQRコードをお持ちの方</label>
+          <div class="scan-row">
+            <input id="prereg-input" class="scan-input" type="text" autocomplete="off"
+                   placeholder="お客様のQRをスキャナーで読み取ってください">
+            <button type="button" class="btn btn-primary scan-cam" id="prereg-cam">📷 カメラで読み取る</button>
+          </div>
+          <div id="prereg-info" class="alert ok" hidden></div>
+        </div>
         <div class="grid-2">
           <div class="field">
             <label for="guest-name">GUEST NAME / お名前 <span class="badge gold">必須</span></label>

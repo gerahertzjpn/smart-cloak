@@ -43,6 +43,7 @@ const PAGES = [
   ['/checkin.html', 'お預かり'],
   ['/checkout.html', 'お引き取り'],
   ['/shelves.html', '棚の状況'],
+  ['/prereg.html', '事前登録'],
 ];
 
 export async function initPage({ needsStaff = false } = {}) {

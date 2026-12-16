@@ -1,5 +1,5 @@
 // スタッフ用パスコード（STAFF_PASSCODE）による簡易ログイン（HTTP Basic 認証）。
-// お客様用の引換券ページ（/t/...）と、その表示に必要なものだけはパスコードなしで見られる。
+// お客様用のページ（引換券 /t/...、事前登録 /pre・/r/...）と、その表示に必要なものだけはパスコードなしで見られる。
 // STAFF_PASSCODE が未設定のとき（自分のPCでの開発）はログインなし。
 import crypto from 'node:crypto';
 
@@ -7,6 +7,9 @@ const PUBLIC_PATHS = [
   /^\/healthz$/,
   /^\/t\/[^/]+$/,
   /^\/ticket\.html$/,
+  /^\/pre(\.html)?$/,        // 事前登録フォーム
+  /^\/r\/[^/]+$/,           // 事前登録QRのページ
+  /^\/pass\.html$/,
   /^\/api\/public\//,
   /^\/api\/qr\.svg$/,
   /^\/css\//,

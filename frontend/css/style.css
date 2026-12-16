@@ -124,7 +124,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 28px 20px 80px; }
 .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 18px; }
 .field label { font-size: 12px; letter-spacing: 0.08em; color: var(--muted); }
 .field .hint { font-size: 12px; color: var(--muted); }
-input[type="text"], input[type="email"], input[type="search"], input[type="datetime-local"], textarea, select {
+input[type="text"], input[type="email"], input[type="search"], input[type="tel"], input[type="date"], input[type="datetime-local"], textarea, select {
   font: inherit;
   color: var(--text);
   background: var(--bg-2);
@@ -421,3 +421,36 @@ details summary { cursor: pointer; }
   .item-row .row-actions { grid-column: 1 / -1; }
   .thumb { width: 72px; height: 54px; }
 }
+
+/* ---------- お客様向けページ（事前登録 /pre、事前登録QR /r/...） ---------- */
+.guest-page { display: grid; place-items: start center; padding: 24px 16px 40px; min-height: 100vh; }
+.guest-card { width: 100%; max-width: 440px; border-top: 4px solid var(--gold); background: var(--panel); border-radius: var(--radius); padding: 28px 22px; }
+.guest-card.center { text-align: center; }
+.guest-card .brand-name { font-family: var(--display); font-size: 26px; letter-spacing: 0.18em; color: var(--gold); text-align: center; }
+.guest-card .brand-sub { font-size: 12px; letter-spacing: 0.3em; color: var(--muted); margin-bottom: 22px; text-align: center; }
+.guest-card .guest-lead { font-size: 14px; color: var(--muted); text-align: center; margin: 0 0 20px; }
+.guest-card .guest-event { text-align: center; border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; margin-bottom: 18px; }
+.guest-card .guest-event .event-name { font-family: var(--serif); font-size: 18px; margin-bottom: 4px; }
+.guest-card fieldset.field { border: 0; padding: 0; margin: 0 0 18px; }
+.guest-card fieldset.field legend { font-size: 12px; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 6px; padding: 0; }
+.guest-card .choice { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 6px; font-size: 15px; color: var(--text); letter-spacing: 0; }
+.guest-card .choice input { width: auto; }
+.guest-card .consent { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.6; margin: 4px 0 18px; }
+.guest-card .consent input { width: 22px; height: 22px; flex: 0 0 auto; margin-top: 2px; }
+.guest-card .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.guest-card .guest { font-family: var(--serif); font-size: 22px; margin: 0 0 4px; }
+.guest-card .qr { background: #fff; border-radius: var(--radius); padding: 16px; margin: 20px auto; width: 260px; max-width: 100%; }
+.guest-card .qr img { display: block; width: 100%; }
+.guest-card .done-ng { color: var(--warn); margin: 20px 0; }
+.guest-card .small { font-size: 12px; margin-top: 12px; }
+
+/* ---------- お預かり画面：事前登録QR ---------- */
+.prereg-box { border: 1px dashed var(--gold); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 20px; }
+.prereg-box > label { display: block; font-size: 13px; color: var(--gold); margin-bottom: 8px; letter-spacing: 0.05em; }
+.prereg-box .alert { margin: 12px 0 0; }
+
+/* ---------- 事前登録の管理 ---------- */
+.link-qr { background: #fff; border-radius: var(--radius); padding: 12px; width: 220px; justify-self: center; }
+.link-qr img { display: block; width: 100%; }
+.prereg-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; }
+.prereg-row .note { font-size: 13px; color: var(--warn); margin-top: 4px; }

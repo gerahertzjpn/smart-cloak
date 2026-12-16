@@ -10,24 +10,32 @@ import { createPhotoStore } from './storage.js';
 import { createMailer } from './mail.js';
 import { staffAuth } from './auth.js';
 import { apiRouter, HttpError } from './api.js';
+import { createRateLimiter } from './ratelimit.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const BACKEND_DIR = path.resolve(here, '..');
 const FRONTEND_DIR = path.resolve(here, '../../frontend');
 
-export function createApp({ db, photos, mailer, passcode = process.env.STAFF_PASSCODE, publicUrl = process.env.PUBLIC_URL }) {
+export function createApp({
+  db, photos, mailer, passcode = process.env.STAFF_PASSCODE, publicUrl = process.env.PUBLIC_URL,
+  rateLimit = { limit: 10, windowMs: 10 * 60 * 1000 }, // お客様向けフォームの回数制限（同じIPから10分に10回）
+}) {
   const app = express();
-  app.set('trust proxy', true);
+  // 前にあるプロキシ（VM の Caddy、Cloud Run の入口）を1つだけ信頼する。
+  // true にすると、お客様が送った X-Forwarded-For をそのまま信じてしまい、回数制限（IPごと）をすり抜けられる
+  app.set('trust proxy', 1);
   app.disable('x-powered-by');
 
   app.get('/healthz', (req, res) => res.json({ ok: true }));
   app.use(staffAuth(passcode));
   app.use(express.json({ limit: '100kb' }));
-  app.use('/api', apiRouter({ db, photos, mailer, publicUrl }));
+  app.use('/api', apiRouter({ db, photos, mailer, publicUrl, allowRequest: createRateLimiter(rateLimit) }));
   app.use('/api', (req, res) => res.status(404).json({ error: 'API が見つかりません' }));
 
   // お客様用の引換券ページ（メールのリンク先）
   app.get('/t/:token', (req, res) => res.sendFile(path.join(FRONTEND_DIR, 'ticket.html')));
+  // お客様用の事前登録QRのページ（事前登録の後に表示。個人リンクにもなる）
+  app.get('/r/:token', (req, res) => res.sendFile(path.join(FRONTEND_DIR, 'pass.html')));
   app.use(express.static(FRONTEND_DIR, { extensions: ['html'] }));
 
   // エラーは JSON で返す。想定外のエラーの詳細は画面に出さず、ログにだけ出す。

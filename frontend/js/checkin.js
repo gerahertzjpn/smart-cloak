@@ -1,5 +1,6 @@
 // お預かり画面：お客様情報 → 荷物を撮影して追加 → 確定（棚の自動割り当て）→ 引換券・タグ印刷
-import { api, initPage, state, requireStaff, esc, iconFor, toast, showError, qrUrl, photoHtml } from './common.js';
+import { api, initPage, state, requireStaff, esc, iconFor, toast, showError, qrUrl, photoHtml, beep } from './common.js';
+import { openScanner } from './scanner.js';
 
 const meta = await initPage({ needsStaff: true });
 const $ = (id) => document.getElementById(id);
@@ -7,6 +8,81 @@ const $ = (id) => document.getElementById(id);
 /** @type {{ typeId:number, typeName:string, note:string, photo:Blob|null, preview:string|null }[]} */
 let items = [];
 let lastDeposit = null;
+
+// スマホ・タブレット（指で操作する端末）では入力欄に自動でフォーカスしない（キーボードが出てしまうため）
+const isTouch = window.matchMedia('(pointer: coarse)').matches;
+const focusInput = (id) => { if (!isTouch) $(id).focus(); };
+
+// ---------- 事前登録QR ----------
+/** 読み取った事前登録（なければ null） */
+let prereg = null;
+const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+const TYPES = { banquet: '宴会', hotel: 'ホテル宿泊', other: 'その他' };
+const md = (iso) => `${Number(iso.slice(5, 7))}月${Number(iso.slice(8, 10))}日`;
+
+async function loadPrereg(tokenText) {
+  try {
+    const p = await api(`/preregistrations/${encodeURIComponent(tokenText)}`);
+    prereg = p;
+    $('guest-name').value = p.guest_name;
+    $('guest-phone').value = p.guest_phone ?? '';
+    $('guest-email').value = p.guest_email ?? '';
+    $('deposit-note').value = p.note ?? '';
+    const warnings = [];
+    if (p.status === 'cancelled') warnings.push('この事前登録は取り消されています');
+    else if (p.expired) warnings.push(`有効期限（${md(p.valid_until)}）を過ぎています`);
+    if (p.active_deposits > 0) warnings.push(`このお客様は現在 ${p.active_deposits} 件お預かり中です`);
+    const what = [TYPES[p.guest_type], p.event_name, p.booking_ref && `予約番号 ${p.booking_ref}`].filter(Boolean).join('・');
+    $('prereg-info').className = `alert ${warnings.length ? 'warn' : 'ok'}`;
+    $('prereg-info').innerHTML = `<strong>✓ 事前登録済み</strong>：${esc(what)}
+      ${warnings.map((w) => `<div>⚠ ${esc(w)}</div>`).join('')}
+      <div class="mt"><button type="button" class="btn btn-small" id="prereg-clear">事前登録を解除</button></div>`;
+    $('prereg-info').hidden = false;
+    beep(true);
+    updateSteps();
+    // 次は荷物の撮影：種類ボタンを押すだけ
+    document.querySelector('.type-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } catch (err) {
+    beep(false);
+    showError(err);
+  }
+}
+
+function clearPrereg() {
+  prereg = null;
+  $('prereg-info').hidden = true;
+  $('prereg-info').innerHTML = '';
+}
+
+$('prereg-input').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  const value = e.target.value.trim();
+  e.target.value = '';
+  if (value) loadPrereg(value);
+});
+// スキャナーで名前の欄に読み取ってしまったときも、事前登録として扱う
+$('guest-name').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || !UUID_RE.test(e.target.value)) return;
+  e.preventDefault();
+  const value = e.target.value.trim();
+  e.target.value = '';
+  loadPrereg(value);
+});
+$('prereg-cam').addEventListener('click', async () => {
+  const code = await openScanner({
+    title: '事前登録のQRを読み取る',
+    hint: 'お客様のスマートフォンに表示された QR を枠の中に写してください',
+  });
+  if (code) loadPrereg(code);
+});
+$('prereg-info').addEventListener('click', (e) => {
+  if (e.target.id !== 'prereg-clear') return;
+  clearPrereg();
+  $('checkin-form').reset();
+  updateSteps();
+  focusInput('prereg-input');
+});
 
 // ---------- ステップ表示 ----------
 function updateSteps() {
@@ -148,7 +224,8 @@ $('checkin-form').addEventListener('submit', async (e) => {
         guest_email: $('guest-email').value,
         guest_phone: $('guest-phone').value,
         note: $('deposit-note').value,
-        event_id: state.eventId,
+        event_id: prereg?.event_id ?? state.eventId, // 宴会が決まっている事前登録なら、その宴会
+        preregistration_id: prereg?.prereg_id ?? null,
         staff_id: staffId,
         items: items.map((it) => ({ item_type_id: it.typeId, note: it.note })),
       },
@@ -189,7 +266,9 @@ function showResult(deposit, mail) {
   $('result').hidden = false;
   $('ticket-qr').src = qrUrl(deposit.ticket_token);
   $('result-guest').textContent = `${deposit.guest_name} 様（${deposit.items.length}点）`;
-  $('mail-status').textContent = mailText(deposit, mail);
+  $('mail-status').textContent = prereg
+    ? 'お客様の事前登録QRで、そのままお引き取りできます（このQRは渡さなくても大丈夫です）。'
+    : mailText(deposit, mail);
   $('resend-btn').hidden = !deposit.guest_email;
   $('ticket-link').href = deposit.ticket_url;
   $('print-btn').href = `/label.html?deposit=${deposit.deposit_id}`;
@@ -232,10 +311,14 @@ $('next-btn').addEventListener('click', () => {
   $('checkin-form').reset();
   $('checkin-form').hidden = false;
   $('result').hidden = true;
+  clearPrereg();
   renderItems();
-  $('guest-name').focus();
+  focusInput('prereg-input');
   window.scrollTo({ top: 0 });
 });
 
 renderItems();
-$('guest-name').focus();
+// 事前登録の一覧（prereg.html）から来たとき：?prereg=<トークン>
+const fromList = new URLSearchParams(location.search).get('prereg');
+if (fromList) loadPrereg(fromList);
+else focusInput('prereg-input');
