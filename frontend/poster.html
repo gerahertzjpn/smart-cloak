@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>事前登録のポスター｜LUGGAGE CLOAK</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Noto+Sans+JP:wght@400;700&family=Noto+Serif+JP:wght@500;600&display=swap" rel="stylesheet">
+  <style>
+    /* A4 縦に印刷するポスター。画面でも印刷と同じ見た目にする */
+    @page { size: A4 portrait; margin: 0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #e9e6df; font-family: "Noto Sans JP", "Yu Gothic UI", sans-serif; color: #1b2333; }
+    .toolbar { display: flex; gap: 12px; justify-content: center; padding: 16px; }
+    .toolbar button { font-size: 16px; padding: 10px 22px; border-radius: 8px; border: 1px solid #1b2333; background: #c9a961; font-weight: 700; cursor: pointer; }
+    .sheet { width: 210mm; height: 297mm; margin: 0 auto 24px; background: #fff; padding: 22mm 18mm; display: flex; flex-direction: column; align-items: center; text-align: center; border-top: 10mm solid #1b2333; }
+    .brand { font-family: "Cormorant Garamond", serif; font-size: 30pt; letter-spacing: 0.2em; color: #a8873f; }
+    .brand-sub { font-size: 11pt; letter-spacing: 0.4em; color: #667; margin-bottom: 10mm; }
+    .event { font-family: "Noto Serif JP", serif; font-size: 18pt; margin-bottom: 2mm; }
+    .event-time { font-size: 12pt; color: #556; margin-bottom: 6mm; }
+    h1 { font-family: "Noto Serif JP", serif; font-size: 26pt; margin: 4mm 0 3mm; font-weight: 600; }
+    .lead { font-size: 14pt; margin: 0 0 8mm; }
+    .qr { width: 95mm; height: 95mm; padding: 4mm; border: 1.5mm solid #c9a961; border-radius: 4mm; }
+    .qr img { width: 100%; height: 100%; display: block; }
+    ol { list-style: none; padding: 0; margin: 10mm 0 0; display: flex; gap: 6mm; }
+    ol li { flex: 1; border: 0.5mm solid #c9a961; border-radius: 3mm; padding: 5mm 4mm; font-size: 12pt; line-height: 1.5; }
+    ol li b { display: block; font-family: "Cormorant Garamond", serif; font-size: 22pt; color: #a8873f; }
+    .url { margin-top: auto; font-size: 10pt; color: #778; word-break: break-all; }
+    @media print {
+      body { background: #fff; }
+      .toolbar { display: none; }
+      .sheet { margin: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar"><button type="button" id="print-btn">🖨 印刷する</button></div>
+  <div class="sheet">
+    <div class="brand">LUGGAGE CLOAK</div>
+    <div class="brand-sub">クローク</div>
+    <div class="event" id="event-name" hidden></div>
+    <div class="event-time" id="event-time" hidden></div>
+    <h1>クロークをご利用のお客様へ</h1>
+    <p class="lead">事前登録で、お荷物のお預けがすぐに終わります</p>
+    <div class="qr"><img id="qr" alt="事前登録のQRコード"></div>
+    <ol>
+      <li><b>1</b>スマートフォンで<br>QRを読み取る</li>
+      <li><b>2</b>お名前と<br>電話番号を入力</li>
+      <li><b>3</b>表示されたQRを<br>受付でご提示</li>
+    </ol>
+    <div class="url" id="url"></div>
+  </div>
+  <script type="module" src="/js/poster.js"></script>
+</body>
+</html>

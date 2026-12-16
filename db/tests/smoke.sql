@@ -50,6 +50,21 @@ BEGIN
     NULL;
   END;
 
+  -- 8. 事前登録：お客様の入力（self）は同意の日時が必須
+  SELECT COUNT(*) INTO n FROM preregistrations WHERE status = 'active';
+  IF n <> 1 THEN RAISE EXCEPTION '事前登録：テストデータが % 件', n; END IF;
+  BEGIN
+    INSERT INTO preregistrations (source, guest_type, guest_name, valid_from, valid_until)
+    VALUES ('self', 'other', 'テスト', CURRENT_DATE, CURRENT_DATE);
+    RAISE EXCEPTION 'CHECK制約が効いていない：同意なしの事前登録';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+
+  -- 9. 宴会には事前登録リンク用のトークンが自動で付く
+  SELECT COUNT(*) INTO n FROM events WHERE public_token IS NULL;
+  IF n <> 0 THEN RAISE EXCEPTION 'events.public_token が空の宴会がある'; END IF;
+
   RAISE NOTICE 'smoke：すべてのチェックに合格';
 END
 $$;

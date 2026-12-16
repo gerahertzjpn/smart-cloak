@@ -8,20 +8,25 @@ Cloud SQL for PostgreSQL。スキーマは `db/migrations/` のファイルを�
 ```
 staff ──┐ 受付 / 返却したスタッフ
         │
-events ──< deposits ──< items ──< item_photos
+events ──< preregistrations（事前登録）
+   │              │
+   └──────< deposits ──< items ──< item_photos
           （引換券）    （荷物） │
                                 >── locations（棚）
                                 │
                  item_movements, scan_logs（履歴）
 ```
 
-## 3種類のQR
+## 4種類のQR
 
 | QR               | どこにあるか         | カラム                   | 何を指すか         |
 |------------------|----------------------|--------------------------|--------------------|
 | 引換券           | お客様のメール       | `deposits.ticket_token`  | 1回のお預かり      |
 | 荷物タグ         | 荷物に貼るシール     | `items.tag_token`        | 1つの荷物          |
 | 棚               | 棚に貼るシール       | `locations.code`         | 1つの棚            |
+| 事前登録         | お客様のスマホ（`/r/<token>`） | `preregistrations.prereg_token` | 1件の事前登録。お預かりにもお引き取りにも使える |
+
+宴会ごとの事前登録リンク（`/pre?e=<token>`）には `events.public_token` を使う（番号ではなく UUID）。
 
 返却時の照合：荷物の `items.deposit_id` が、読み取った引換券の `deposit_id` と一致すればOK。
 
@@ -33,6 +38,7 @@ events ──< deposits ──< items ──< item_photos
 | `events`            | 宴会・イベント（会場、開始・終了時刻）           |
 | `locations`         | 棚：コード `A-3`、サイズ S/M/L、収容数           |
 | `item_types`        | 荷物の種類：キャリー、手荷物、紙袋、コート       |
+| `preregistrations`  | 事前登録：氏名、電話、メール、利用できる期間（`valid_from`〜`valid_until`）、宴会 |
 | `deposits`          | 1回のお預かり＝引換券1枚：氏名、メール、電話番号、状態 |
 | `items`             | 荷物1つ：種類、棚、状態                          |
 | `item_photos`       | Cloud Storage 上の写真のパス                     |
@@ -43,6 +49,7 @@ events ──< deposits ──< items ──< item_photos
 ## 状態（status）
 
 - `deposits.status`：`stored`（保管中）→ `partially_returned`（一部返却）→ `returned`（返却済み）、または `cancelled`
+- `preregistrations.status`：`active`（有効）または `cancelled`（取り消し）。期限切れは保存せず、`valid_until` が今日より前かどうかで判断する
 - `items.status`：`stored`（保管中）→ `returned`（返却済み）、または `lost`（紛失）
 
 レコードは削除せず、状態を変更します。`returned` にするときは
@@ -66,3 +73,5 @@ events ──< deposits ──< items ──< item_photos
 
 電話番号（`guest_phone`）は数字だけで保存します（ハイフンなし。海外の番号は先頭に `+`）。
 お引き取りでは、電話番号の全部または下4桁で検索できます。画面には `***-1234` の形でだけ表示します。
+
+`preregistrations.guest_phone`・`guest_email` は、利用できる期間の最後の日から30日後に削除します（クエリ9）。

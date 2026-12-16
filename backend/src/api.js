@@ -4,6 +4,7 @@
 import express from 'express';
 import QRCode from 'qrcode';
 import { contentTypeOf } from './storage.js';
+import { addPreregRoutes } from './prereg.js';
 
 import {
   HttpError, extractUuid, toId, optionalId, text, tokenParam, email, normalizePhone, maskPhone, phoneQuery,
@@ -74,7 +75,7 @@ async function logScan(q, { staffId = null, kind, token, depositId = null, itemI
 
 // ---------- ルート ----------
 
-export function apiRouter({ db, photos, mailer, publicUrl }) {
+export function apiRouter({ db, photos, mailer, publicUrl, allowRequest = () => true }) {
   const r = express.Router();
   const baseUrl = (req) => (publicUrl || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
   const ticketUrl = (req, token) => `${baseUrl(req)}/t/${token}`;
@@ -132,7 +133,7 @@ export function apiRouter({ db, photos, mailer, publicUrl }) {
     const staff = await db.query('SELECT staff_id, name FROM staff WHERE is_active ORDER BY staff_id');
     const itemTypes = await db.query('SELECT item_type_id, name, size_class FROM item_types ORDER BY item_type_id');
     const events = await db.query(
-      `SELECT event_id, name, venue, starts_at, ends_at FROM events ORDER BY starts_at DESC LIMIT 50`,
+      `SELECT event_id, name, venue, starts_at, ends_at, public_token FROM events ORDER BY starts_at DESC LIMIT 50`,
     );
     res.json({ staff, itemTypes, events, mailEnabled: mailer.enabled, storage: photos.kind, db: db.kind });
   });
@@ -147,7 +148,7 @@ export function apiRouter({ db, photos, mailer, publicUrl }) {
     if (Number.isNaN(Date.parse(startsAt))) throw new HttpError(400, '開始日時が正しくありません');
     const [event] = await db.query(
       `INSERT INTO events (name, venue, starts_at) VALUES ($1, $2, $3)
-       RETURNING event_id, name, venue, starts_at, ends_at`,
+       RETURNING event_id, name, venue, starts_at, ends_at, public_token`,
       [name, venue, startsAt],
     );
     res.status(201).json(event);
@@ -162,6 +163,7 @@ export function apiRouter({ db, photos, mailer, publicUrl }) {
     const note = text(body.note, '特記事項', { max: 500 });
     const staffId = toId(body.staff_id, '担当スタッフ');
     const eventId = optionalId(body.event_id, 'イベント');
+    const preregId = optionalId(body.preregistration_id, '事前登録');
     if (!Array.isArray(body.items) || body.items.length === 0) throw new HttpError(400, '荷物を1点以上追加してください');
     if (body.items.length > 20) throw new HttpError(400, '1回のお預かりは20点までです');
     const items = body.items.map((it) => ({
@@ -170,13 +172,18 @@ export function apiRouter({ db, photos, mailer, publicUrl }) {
     }));
 
     const depositId = await db.tx(async (q) => {
+      if (preregId) {
+        const [p] = await q('SELECT status FROM preregistrations WHERE prereg_id = $1', [preregId]);
+        if (!p) throw new HttpError(400, '事前登録が見つかりません');
+        if (p.status === 'cancelled') throw new HttpError(400, '取り消された事前登録です');
+      }
       const types = new Map(
         (await q('SELECT item_type_id, size_class FROM item_types')).map((t) => [t.item_type_id, t.size_class]),
       );
       const [d] = await q(
-        `INSERT INTO deposits (event_id, guest_name, guest_email, guest_phone, note, received_by)
-         VALUES ($1, $2, $3, $4, $5, $6) RETURNING deposit_id`,
-        [eventId, guestName, guestEmail, guestPhone, note, staffId],
+        `INSERT INTO deposits (event_id, guest_name, guest_email, guest_phone, note, received_by, preregistration_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING deposit_id`,
+        [eventId, guestName, guestEmail, guestPhone, note, staffId, preregId],
       );
       for (const it of items) {
         if (!types.has(it.typeId)) throw new HttpError(400, '荷物の種類が正しくありません');
@@ -258,15 +265,34 @@ export function apiRouter({ db, photos, mailer, publicUrl }) {
     res.type(contentTypeOf(photo.storage_path)).set('Cache-Control', 'private, max-age=3600').send(data);
   });
 
-  // お引き取り受付：引換券QRを読み取ったとき
+  // お引き取り受付：引換券QRを読み取ったとき。
+  // 事前登録QRでもよい（QRを1つにするため）：そのお客様の保管中のお預かりが1件ならそれを開く。
   r.get('/tickets/:token', async (req, res) => {
     const token = tokenParam(req.params.token, '引換券');
     const staffId = optionalId(req.query.staff_id, '担当スタッフ');
-    const deposit = await loadDeposit(db.query, 'token', token);
+    let deposit = await loadDeposit(db.query, 'token', token);
+    let notFound = '引換券が見つかりません';
+    if (!deposit) {
+      const [prereg] = await db.query('SELECT prereg_id FROM preregistrations WHERE prereg_token = $1', [token]);
+      if (prereg) {
+        const active = await db.query(
+          `SELECT deposit_id FROM deposits
+            WHERE preregistration_id = $1 AND status IN ('stored', 'partially_returned')
+            ORDER BY deposit_id`,
+          [prereg.prereg_id],
+        );
+        if (active.length > 1) {
+          await logScan(db.query, { staffId, kind: 'ticket', token, result: 'not_found' });
+          throw new HttpError(409, 'お預かりが複数あります。お名前で検索してください');
+        }
+        if (active.length === 1) deposit = await loadDeposit(db.query, 'id', active[0].deposit_id);
+        notFound = 'お預かり中のお荷物がありません';
+      }
+    }
     await logScan(db.query, {
       staffId, kind: 'ticket', token, depositId: deposit?.deposit_id, result: deposit ? 'ok' : 'not_found',
     });
-    if (!deposit) throw new HttpError(404, '引換券が見つかりません');
+    if (!deposit) throw new HttpError(404, notFound);
     res.json(deposit);
   });
 
@@ -375,6 +401,8 @@ export function apiRouter({ db, photos, mailer, publicUrl }) {
       }),
     );
   });
+
+  addPreregRoutes(r, { db, baseUrl, allowRequest });
 
   return r;
 }

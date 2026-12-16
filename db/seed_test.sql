@@ -33,4 +33,11 @@ INSERT INTO item_photos (item_id, storage_path) VALUES
 -- 電話番号（003_guest_phone）。お客様2は電話番号なし
 UPDATE deposits SET guest_phone = '09012345678' WHERE deposit_id = 1;
 
+-- 事前登録（004_preregistration）。テストがいつ実行されても有効になるよう、日付は今日の前後1日にする
+-- （CURRENT_DATE は UTC の日付のことがあり、日本時間と1日ずれるため余裕を持たせる）
+INSERT INTO preregistrations (source, guest_type, event_id, guest_name, guest_phone, guest_email,
+                              valid_from, valid_until, consent_at)
+VALUES ('self', 'banquet', 1, '高橋 健', '08011112222', 'guest3@example.com',
+        CURRENT_DATE - 1, CURRENT_DATE + 1, now());
+
 COMMIT;
