@@ -4,7 +4,7 @@
 #   1. Caddy（HTTPS を自動で設定する Web サーバー）・git を Debian 公式リポジトリから、
 #      Node.js 24 LTS を nodejs.org の公式配布物から導入（Debian の Node.js 20 は古く、依存パッケージが動かない）
 #   2. アプリのコードを /opt/smart-cloak に取得
-#   3. Caddy：https://<IP>.sslip.io → アプリ（127.0.0.1:8080）
+#   3. Caddy：https://<独自ドメイン>（あれば）と https://<IP>.sslip.io → アプリ（127.0.0.1:8080）
 #   4. systemd：アプリを常駐させる（設定ファイル /etc/smart-cloak/app.env がある場合のみ起動）
 set -euxo pipefail
 
@@ -13,6 +13,7 @@ APP_DIR=/opt/smart-cloak
 NODE_MAJOR=24
 md() { curl -fs -H 'Metadata-Flavor: Google' "http://metadata.google.internal/computeMetadata/v1/$1"; }
 BRANCH=$(md instance/attributes/app-branch || echo main)
+DOMAIN=$(md instance/attributes/app-domain || true) # 独自ドメイン（infra/config.sh の VM_DOMAIN）
 
 # 1. ソフトウェア
 if ! command -v git >/dev/null || ! command -v caddy >/dev/null; then
@@ -42,8 +43,9 @@ mkdir -p /etc/smart-cloak
 # 3. Caddy（HTTPS 証明書は Let's Encrypt から自動取得）
 IP=$(md instance/network-interfaces/0/access-configs/0/external-ip)
 SITE="${IP//./-}.sslip.io"
+# 独自ドメインがあれば両方で受け付ける（片方が学校のネットワークで開けなくても、もう片方で開ける）
 cat > /etc/caddy/Caddyfile <<EOF
-$SITE {
+${DOMAIN:+$DOMAIN, }$SITE {
 	encode gzip
 	reverse_proxy 127.0.0.1:8080
 }
@@ -71,6 +73,13 @@ RestartSec=5
 [Install]
 WantedBy=multi-user.target
 EOF
+# 独自ドメインがあれば、メールや引換券のリンクは常にそのドメインにする（PUBLIC_URL）
+mkdir -p /etc/systemd/system/smart-cloak.service.d
+if [ -n "$DOMAIN" ]; then
+  printf '[Service]\nEnvironment=PUBLIC_URL=https://%s\n' "$DOMAIN" > /etc/systemd/system/smart-cloak.service.d/domain.conf
+else
+  rm -f /etc/systemd/system/smart-cloak.service.d/domain.conf
+fi
 systemctl daemon-reload
 systemctl enable smart-cloak
 
@@ -79,4 +88,4 @@ systemctl enable smart-cloak
 sudo -u cloak -H git -C "$APP_DIR" fetch -q origin
 sudo -u cloak -H git -C "$APP_DIR" checkout -q -B "$BRANCH" "origin/$BRANCH"
 bash "$APP_DIR/infra/vm/update.sh" "$BRANCH"
-echo "startup 完了：https://$SITE"
+echo "startup 完了：https://${DOMAIN:-$SITE}"

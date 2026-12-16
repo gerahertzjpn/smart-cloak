@@ -185,3 +185,14 @@ test('お客様向けのページはパスコードなしで開ける', async ()
     await s.stop();
   }
 });
+
+test('独自ドメイン（PUBLIC_URL）があれば、お客様に渡すリンクはそのドメインになる', async () => {
+  const s = await startTestApp({ publicUrl: 'https://cloak.example.jp/' });
+  try {
+    assert.equal((await s.call('GET', '/api/meta')).body.publicUrl, 'https://cloak.example.jp');
+    const reg = await s.call('POST', '/api/public/preregistrations', { body: guest({ guest_type: 'other', visit_date: jstToday() }) });
+    assert.match(reg.body.url, /^https:\/\/cloak\.example\.jp\/r\/[0-9a-f-]{36}$/);
+  } finally {
+    await s.stop();
+  }
+});
