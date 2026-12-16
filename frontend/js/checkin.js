@@ -1,5 +1,5 @@
 // お預かり画面：お客様情報 → 荷物を撮影して追加 → 確定（棚の自動割り当て）→ 引換券・タグ印刷
-import { api, initPage, state, requireStaff, esc, iconFor, toast, showError, qrUrl, photoHtml, beep } from './common.js';
+import { api, initPage, state, requireStaff, esc, iconFor, toast, showError, qrUrl, photoHtml, beep, tagCode } from './common.js';
 import { openScanner } from './scanner.js';
 
 const meta = await initPage({ needsStaff: true });
@@ -272,9 +272,35 @@ function showResult(deposit, mail) {
   $('resend-btn').hidden = !deposit.guest_email;
   $('ticket-link').href = deposit.ticket_url;
   $('print-btn').href = `/label.html?deposit=${deposit.deposit_id}`;
+  stickers.clear();
+  stickerTarget = null;
+  renderResultItems();
+  focusInput('sticker-input');
+  if (deposit.items.some((it) => !it.location_code)) {
+    toast('空いている棚がない荷物があります。責任者に確認してください。', 'ng');
+  }
+  updateSteps();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ---------- タグ（シール）を貼って読み取る ----------
+/** このお預かりで読み取ったシール：item_id → 短い番号 */
+const stickers = new Map();
+/** 「読み直す」を押した荷物（なければ、まだシールのない最初の荷物） */
+let stickerTarget = null;
+const nextStickerItem = () =>
+  lastDeposit?.items.find((it) => it.item_id === stickerTarget) ?? lastDeposit?.items.find((it) => !stickers.has(it.item_id));
+const allStickered = () => !!lastDeposit && lastDeposit.items.every((it) => stickers.has(it.item_id));
+
+function renderResultItems() {
+  const deposit = lastDeposit;
+  const next = nextStickerItem();
+  $('tag-count').textContent = `タグ ${stickers.size} / ${deposit.items.length}`;
+  $('sticker-row').hidden = allStickered() && stickerTarget == null;
   $('result-items').innerHTML = deposit.items
-    .map(
-      (it, i) => `<div class="item-card">
+    .map((it, i) => {
+      const code = stickers.get(it.item_id);
+      return `<div class="item-card ${code ? 'verified' : ''} ${next?.item_id === it.item_id ? 'next-tag' : ''}" data-id="${it.item_id}">
         <div class="photo">${photoHtml(it.photo_ids, it.item_type)}</div>
         <div class="body">
           <div class="row">
@@ -284,16 +310,59 @@ function showResult(deposit, mail) {
               : '<span class="shelf-code none">空き棚なし</span>'}
           </div>
           ${it.note ? `<div class="note">${esc(it.note)}</div>` : ''}
+          <div class="row tag-state">
+            ${code ? `<span class="badge ok">✓ タグ No.${esc(code)}</span>` : next?.item_id === it.item_id ? '<span class="badge gold">次に読み取るタグ</span>' : '<span class="badge">タグ未登録</span>'}
+            ${code ? '<button type="button" class="btn-link" data-action="redo">貼り直す</button>' : ''}
+          </div>
         </div>
-      </div>`,
-    )
+      </div>`;
+    })
     .join('');
-  if (deposit.items.some((it) => !it.location_code)) {
-    toast('空いている棚がない荷物があります。責任者に確認してください。', 'ng');
-  }
-  updateSteps();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+
+// 読み取ったシールを、次の荷物（または「貼り直す」を押した荷物）に登録する
+async function assignSticker(code) {
+  const item = nextStickerItem();
+  if (!item) return toast('すべての荷物にタグを登録しました', 'ok');
+  try {
+    const res = await api(`/items/${item.item_id}/tag`, { method: 'POST', body: { tag: code } });
+    item.tag_token = res.tag_token;
+    stickers.set(item.item_id, tagCode(res.tag_token));
+    stickerTarget = null;
+    beep(true);
+    renderResultItems();
+    if (allStickered()) toast('すべての荷物にタグを登録しました。棚へ収納してください');
+  } catch (err) {
+    beep(false);
+    showError(err);
+  }
+}
+
+$('sticker-input').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  const value = e.target.value.trim();
+  e.target.value = '';
+  if (value) assignSticker(value);
+});
+$('sticker-cam').addEventListener('click', () => {
+  openScanner({
+    title: '荷物に貼ったタグを読み取る',
+    hint: '貼ったシールの QR を枠の中に写してください。続けて次の荷物も読み取れます',
+    continuous: true,
+    onCode: async (code) => {
+      await assignSticker(code);
+      return allStickered() ? 'close' : undefined;
+    },
+  });
+});
+$('result-items').addEventListener('click', (e) => {
+  if (!e.target.matches('[data-action="redo"]')) return;
+  stickerTarget = Number(e.target.closest('.item-card').dataset.id);
+  stickers.delete(stickerTarget);
+  renderResultItems();
+  focusInput('sticker-input');
+});
 
 $('resend-btn').addEventListener('click', async () => {
   try {
@@ -306,6 +375,7 @@ $('resend-btn').addEventListener('click', async () => {
 });
 
 $('next-btn').addEventListener('click', () => {
+  if (!allStickered() && !confirm('タグを読み取っていない荷物があります。\nこのまま次のお客様へ進みますか？\n（シールがない場合は「タグを印刷する」を使ってください）')) return;
   items = [];
   lastDeposit = null;
   $('checkin-form').reset();

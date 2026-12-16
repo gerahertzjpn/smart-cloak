@@ -104,11 +104,19 @@
         </div>
       </div>
       <div class="section">
-        <div class="section-head"><span class="num">II.</span><h2>タグを印刷して、棚へ収納</h2><span class="rule"></span></div>
-        <div class="item-cards" id="result-items"></div>
+        <div class="section-head"><span class="num">II.</span><h2>タグを貼って読み取り、棚へ収納</h2><span class="rule"></span>
+          <span class="aside" id="tag-count"></span></div>
+        <p class="muted" style="font-size:14px">印刷しておいたタグ（シール）を荷物に1枚ずつ貼り、読み取ってください。読み取った順に、下の荷物に登録されます。</p>
+        <div class="scan-row" id="sticker-row">
+          <input id="sticker-input" class="scan-input" type="text" autocomplete="off"
+                 placeholder="荷物に貼ったタグをスキャナーで読み取ってください">
+          <button type="button" class="btn btn-primary scan-cam" id="sticker-cam">📷 カメラで読み取る</button>
+        </div>
+        <div class="item-cards mt" id="result-items"></div>
         <div class="actions mt">
-          <a class="btn btn-primary" id="print-btn" target="_blank" rel="noopener">🖨 タグを印刷する</a>
-          <button type="button" class="btn" id="next-btn">次のお客様へ</button>
+          <button type="button" class="btn btn-primary" id="next-btn">次のお客様へ</button>
+          <a class="btn" id="print-btn" target="_blank" rel="noopener">🖨 シールがないとき：タグを印刷する</a>
+          <a class="btn btn-small" href="/tags.html" target="_blank" rel="noopener">タグ（シール）の用紙を印刷</a>
         </div>
       </div>
     </section>

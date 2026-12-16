@@ -22,6 +22,8 @@ export async function api(path, { method = 'GET', body, image } = {}) {
 
 export const photoUrl = (id) => `/api/photos/${id}`;
 export const qrUrl = (data) => `/api/qr.svg?data=${encodeURIComponent(data)}`;
+// タグ（シール）に人が読める短い番号として印刷する、UUID の先頭4文字（例：3F9A）
+export const tagCode = (token) => String(token ?? '').replace(/-/g, '').slice(0, 4).toUpperCase();
 
 // ---------- 担当スタッフ・イベント（このPCに記憶する） ----------
 const read = (key) => {

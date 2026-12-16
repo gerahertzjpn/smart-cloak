@@ -28,6 +28,7 @@
 | 初期表示          | `GET /api/meta`                                      | —                                          | `staff, itemTypes, events, mailEnabled, storage, db` |
 | イベント登録      | `POST /api/events`                                   | `name, venue, starts_at`                   | 登録したイベント（`public_token` つき） |
 | お預かり          | `POST /api/deposits`                                 | `guest_name, guest_email?, guest_phone?, note?, event_id?, preregistration_id?, staff_id, items: [{item_type_id, note?}]` | `{ deposit, mail: {sent, reason?} }` |
+| タグ（シール）の登録 | `POST /api/items/{item_id}/tag`                  | `tag`（貼ったシールの QR。URL でも可）     | `{ item_id, tag_token }`。使用済みのシールは 409、お客様の QR（引換券・事前登録）は 400 |
 | 写真              | `POST /api/items/{item_id}/photos`                   | 画像そのもの（`image/jpeg` か `image/png`、8MB まで） | `{ photo_id }` |
 | 写真の表示        | `GET /api/photos/{photo_id}`                         | —                                          | 画像 |
 | お預かりの取得    | `GET /api/deposits/{deposit_id}`                     | —                                          | deposit（下記） |

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>タグ（シール）の印刷｜LUGGAGE CLOAK</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Noto+Sans+JP:wght@400;700&family=Noto+Serif+JP:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    /* 印刷：A4 のラベルシール。位置は画面の設定（mm）で合わせる */
+    @page { size: A4 portrait; margin: 0; }
+    .sheets { display: flex; flex-direction: column; align-items: center; gap: 16px; margin-top: 24px; }
+    .sheet { position: relative; width: 210mm; height: 297mm; background: #fff; color: #111; overflow: hidden; }
+    .sticker { position: absolute; display: flex; align-items: center; gap: 2.5mm; padding: 2mm 3mm; overflow: hidden; }
+    .sticker.outline { outline: 0.2mm dashed #999; outline-offset: -0.1mm; }
+    .sticker img { flex: 0 0 auto; display: block; }
+    .sticker .text { display: flex; flex-direction: column; gap: 0.8mm; min-width: 0; font-family: "Noto Sans JP", sans-serif; }
+    .sticker .brand { font-family: "Cormorant Garamond", serif; font-size: 7pt; letter-spacing: 0.15em; white-space: nowrap; }
+    .sticker .code { font-family: "Cormorant Garamond", serif; font-weight: 700; font-size: 20pt; line-height: 1; white-space: nowrap; }
+    .sticker .kind { font-size: 6.5pt; color: #444; white-space: nowrap; }
+    @media screen { .sheets { zoom: var(--preview-zoom, 1); } } /* 画面では幅に合わせて縮小（印刷は実寸） */
+    .settings .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+    .settings input[type="number"] { width: 100%; }
+    @media print {
+      body { background: #fff; }
+      #app-header, main > :not(.sheets) { display: none !important; }
+      main { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+      .sheets { display: block; margin: 0; }
+      .sheet { break-after: page; page-break-after: always; }
+    }
+  </style>
+</head>
+<body>
+  <header id="app-header"></header>
+  <main>
+    <h1 class="page-title">タグ（シール）の印刷</h1>
+    <p class="page-lead">市販の A4 ラベルシールに、荷物タグをまとめて印刷します。お預かりのときに、シールを荷物に貼って読み取ると、その荷物のタグになります（1枚1回だけ）。</p>
+
+    <section class="panel settings">
+      <div class="grid-4">
+        <div class="field">
+          <label for="preset">シールの種類</label>
+          <select id="preset"></select>
+        </div>
+        <div class="field">
+          <label for="sheets">枚数（A4）</label>
+          <input id="sheets" type="number" min="1" max="20" value="1">
+        </div>
+        <div class="field">
+          <label for="skip">最初に飛ばす枚数</label>
+          <input id="skip" type="number" min="0" value="0">
+          <span class="hint">使いかけの用紙に印刷するとき</span>
+        </div>
+        <div class="field">
+          <label class="choice-inline"><input id="outline" type="checkbox"> 枠線を印刷する（位置合わせ用）</label>
+          <span class="hint">まず普通の紙に枠線つきで印刷し、シールの用紙に重ねて位置を確認します。</span>
+        </div>
+      </div>
+      <details class="mt">
+        <summary>位置の調整（mm）：用紙の袋に書かれた寸法を入れてください</summary>
+        <div class="grid-4 mt">
+          <div class="field"><label for="cols">横の数</label><input id="cols" type="number" min="1" max="6"></div>
+          <div class="field"><label for="rows">縦の数</label><input id="rows" type="number" min="1" max="12"></div>
+          <div class="field"><label for="w">シールの幅</label><input id="w" type="number" step="0.1"></div>
+          <div class="field"><label for="h">シールの高さ</label><input id="h" type="number" step="0.1"></div>
+          <div class="field"><label for="top">上の余白</label><input id="top" type="number" step="0.1"></div>
+          <div class="field"><label for="left">左の余白</label><input id="left" type="number" step="0.1"></div>
+          <div class="field"><label for="gapx">横の間隔</label><input id="gapx" type="number" step="0.1"></div>
+          <div class="field"><label for="gapy">縦の間隔</label><input id="gapy" type="number" step="0.1"></div>
+        </div>
+      </details>
+      <div class="actions mt">
+        <button type="button" class="btn btn-primary" id="print-btn">🖨 印刷する</button>
+        <span class="muted" id="summary"></span>
+      </div>
+      <p class="muted mt" style="font-size:13px">印刷の画面では「倍率：100%（実際のサイズ）」「余白：なし」「ヘッダーとフッター：オフ」を選んでください。</p>
+    </section>
+
+    <div class="sheets" id="sheet-list"></div>
+  </main>
+  <script type="module" src="/js/tags.js"></script>
+</body>
+</html>
